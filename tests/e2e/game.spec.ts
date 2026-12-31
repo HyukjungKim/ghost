@@ -39,7 +39,7 @@ test('창 2개로 배치부터 탈출, 다시 보기, 재대결까지. 중간에
   const { page } = second;
   await page.evaluate(() => Object.defineProperty(document, 'hidden', { configurable: true, value: true }));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect(first.page.getByText('연결이 끊겼어요')).toBeVisible();
+  await expect(first.page.getByText('자리를 비웠어요')).toBeVisible();
   await page.evaluate(() => Object.defineProperty(document, 'hidden', { configurable: true, value: false }));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(first.page.getByText('함께 있어요')).toBeVisible();
@@ -118,7 +118,7 @@ test('방 번호만 아는 다른 기기는 끊긴 자리에 앉을 수 없고, 
   const code = await meet(host, guest);
   await begin(host, guest);
   await guest.page.close();
-  await expect(host.page.getByText('연결이 끊겼어요')).toBeVisible();
+  await expect(host.page.getByText('자리를 비웠어요')).toBeVisible();
 
   const stranger = await newPlayer(browser);
   await stranger.page.goto(`/?room=${code}`);

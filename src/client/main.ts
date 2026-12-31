@@ -7,9 +7,10 @@ import { EACH, EXITS, NAMES, QUIET_LIMIT, SIZE, START_CELLS, isNext } from '../s
 import type { Action, GameView, GhostView, Kind, Mark, Reason, RefuseReason, RoomView, ServerMessage } from '../shared/protocol';
 import { room as bedroom } from './art/floor';
 import { ghost, ghostDefs, type Look } from './art/ghosts';
-import { candle, hall, portrait, tag } from './art/hall';
+import { candle, hall, portrait, speaker, tag } from './art/hall';
 import { mansion } from './art/mansion';
 import { Board, lookOf, type Piece } from './board';
+import { change, settings, sound, type Settings } from './sound';
 import { connect, currentRoom, forgetCurrent, forgetLast, lastRoom, remember, type Link, type LinkState } from './net';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string, root: Pick<ParentNode, 'querySelector'> = document) => root.querySelector<T>(selector);
@@ -53,6 +54,7 @@ function closeSheet(): void {
   sheet.innerHTML = '';
 }
 function openSheet(html: string): void {
+  toastBox.classList.remove('on');
   sheet.innerHTML = `<div class="card" role="dialog" aria-modal="true">${html}</div>`;
   sheet.hidden = false;
   $('button', sheet)?.focus({ preventScroll: true });
@@ -78,6 +80,15 @@ function rules(): void {
   <button type="button" class="primary" data-close>알겠어요</button>`);
 }
 
+const speakerButton = () => `<button type="button" class="quiet speaker" data-sound aria-label="소리 설정">${speaker(settings.music || settings.effects)}</button>`;
+
+function soundSheet(): void {
+  const toggle = (key: keyof Settings, label: string) => `<button type="button" role="switch" aria-checked="${settings[key]}" data-toggle="${key}"><span>${label}</span><i></i></button>`;
+  openSheet(`<h2>소리</h2><div class="toggles">${toggle('music', '배경 음악과 밤 소리')}${toggle('effects', '효과음')}</div>
+  <p class="soft">소리는 모두 위키미디어 공용의 저작권 없는 녹음이에요. 오르골 자장가 두 곡, 옛 폴리폰 오르골, 낡은 문, 시골 밤 소리를 다듬어 썼어요. 녹음: stephan, leonmire, hc</p>
+  <button type="button" class="primary" data-close>닫기</button>`);
+}
+
 /* ---------- 첫 화면과 기다리는 화면 ---------- */
 
 function home(message = ''): void {
@@ -92,7 +103,7 @@ function home(message = ''): void {
   const last = lastRoom();
   const invited = new URLSearchParams(location.search).get('room')?.match(/^[1-9]\d{5}$/)?.[0] ?? '';
   app.className = 'outside home';
-  app.innerHTML = `<header><h1>착한 유령,<br>나쁜 유령</h1></header>
+  app.innerHTML = `<header><h1>착한 유령,<br>나쁜 유령</h1>${speakerButton()}</header>
   ${mansion()}
   <main>
     <p class="lead">달밤의 낡은 저택에서 벌이는 둘만의 눈치 대결</p>
@@ -132,13 +143,13 @@ function enter(code: string): void {
   screen = 'enter';
   history.replaceState(null, '', '/');
   app.className = 'outside waiting';
-  app.innerHTML = `<header></header>${mansion()}<main><h2>저택 문을 두드리는 중</h2><button type="button" class="quiet" data-leave>그만두기</button></main>`;
+  app.innerHTML = `<header>${speakerButton()}</header>${mansion()}<main><h2>저택 문을 두드리는 중</h2><button type="button" class="quiet" data-leave>그만두기</button></main>`;
   link = connect(code, receive, linkState);
 }
 
 function lobby(): void {
   app.className = 'outside waiting';
-  app.innerHTML = `<header></header>${mansion()}<main>
+  app.innerHTML = `<header>${speakerButton()}</header>${mansion()}<main>
     <div class="plate"><p>방 번호</p><strong data-code>${view!.code}</strong></div>
     <p class="hint">상대가 이 번호로 들어오면 바로 시작해요</p>
     <button type="button" class="primary" data-share>초대 링크 보내기</button>
@@ -195,7 +206,8 @@ function setup(game: GameView): void {
 
 function drawSetup(game: GameView): void {
   const done = !!game.placed;
-  $('[data-hint]')!.innerHTML = done ? `${theirName()}의 배치를 기다리고 있어요` : `${game.theyPlaced ? `${josa(theirName(), '은', '는')} 준비를 마쳤어요. ` : ''}두 유령을 차례로 누르면 자리를 바꿔요`;
+  const away = view!.online.them ? '' : `<br><b class="away">${josa(theirName(), '이', '가')} 잠시 자리를 비웠어요</b>`;
+  $('[data-hint]')!.innerHTML = done ? `${theirName()}의 배치를 기다리고 있어요${away}` : `${game.theyPlaced ? `${josa(theirName(), '은', '는')} 준비를 마쳤어요. ` : ''}두 유령을 차례로 누르면 자리를 바꿔요${away}`;
   app.querySelectorAll<HTMLElement>('[data-spot]').forEach((el, i) => {
     const kind = draft[i];
     if (el.dataset.kind !== kind) {
@@ -220,6 +232,7 @@ function tapSpot(i: number): void {
   else {
     [draft[picked], draft[i]] = [draft[i], draft[picked]];
     picked = null;
+    sound('step');
   }
   drawSetup(view!.game!);
 }
@@ -227,7 +240,7 @@ function tapSpot(i: number): void {
 /* ---------- 대결 ---------- */
 
 const bar = (middle: string) =>
-  `<nav><button type="button" class="quiet" data-leave>나가기</button><div data-middle>${middle}</div><button type="button" class="quiet" data-rules>놀이 방법</button></nav>`;
+  `<nav><button type="button" class="quiet" data-leave>나가기</button><div data-middle>${middle}</div>${speakerButton()}<button type="button" class="quiet" data-rules>놀이 방법</button></nav>`;
 
 const strip = (mine: boolean) => {
   const seat = mine === (view!.seat === 0) ? 0 : 1;
@@ -269,7 +282,7 @@ function table(game: GameView): void {
   }
   $('[data-me]')!.textContent = `${view!.score.me}승 ${view!.score.them}패${view!.score.draw ? ` ${view!.score.draw}무` : ''}`;
   const them = $('[data-them]')!;
-  them.textContent = view!.online.them ? '함께 있어요' : '연결이 끊겼어요';
+  them.textContent = view!.online.them ? '함께 있어요' : '자리를 비웠어요';
   them.classList.toggle('off', !view!.online.them);
   if (game.phase === 'over') return finale(game);
 
@@ -313,11 +326,13 @@ function drawPanel(game: GameView): void {
   const arrived = game.ghosts.some((g) => g.mine && g.kind === 'good' && g.cell !== null && EXITS.includes(g.cell));
   if (!game.myTurn)
     return setPanel(`wait:${arrived}`, `<h2>${theirName()}의 차례</h2><p>${arrived ? `${NAMES.good}이 문 앞에 도착했어요. 이번만 버티면 탈출할 수 있어요` : '상대 유령을 누르면 의심 쪽지를 붙일 수 있어요'}</p>`);
-  const tip = selected !== null ? '빛나는 칸을 누르면 옮겨요' : threat ? '상대 유령이 문 앞에 있어요. 착한 유령이라면 다음 차례에 탈출해요!' : '옮길 내 유령을 누르세요';
+  const bluff = game.ghosts.some((g) => g.mine && g.kind === 'bad' && g.cell !== null && EXITS.includes(g.cell));
+  const tip = selected !== null ? '빛나는 칸을 누르면 옮겨요' : threat ? '상대 유령이 문 앞에 있어요. 착한 유령이라면 다음 차례에 탈출해요!' : bluff ? `${NAMES.bad}는 문 앞에 있어도 나갈 수 없어요. 상대는 아직 몰라요!` : '옮길 내 유령을 누르세요';
   setPanel(`mine:${tip}`, `<h2>내 차례</h2><p${threat && selected === null ? ' class="alarm"' : ''}>${tip}</p>`);
 }
 
 function tapBoard(cell: number): void {
+  $('.reveal')?.remove();
   const game = view?.game;
   if (!game || game.phase !== 'play') return;
   const there = cellOf(game, cell);
@@ -344,7 +359,8 @@ function reveal(game: GameView): void {
   if (!caught?.kind) return;
   const name = NAMES[caught.kind];
   const text = caught.mine ? `내 <b>${name}</b>${particle(name, '이', '가')} 잡혔어요` : `잡은 유령은 <b>${name}</b>${particle(name, '이었', '였')}어요!`;
-  spotlight('', lookOf(caught), text);
+  spotlight('', caught.mine ? `caught-${caught.kind}` : `their-caught-${caught.kind}`, text);
+  sound(`caught-${caught.kind}`, { wait: 260 });
 }
 
 function spotlight(style: string, look: Look, text: string): void {
@@ -393,7 +409,11 @@ function finale(game: GameView): void {
     // 이긴 까닭이 된 유령이 누구의 것인지에 맞춰 두건을 씌운다.
     const { result, reason } = over;
     const mine = reason === 'quiet' || (reason === 'hunted' ? result === 'lose' : result === 'win');
-    spotlight(`ending ${result}`, lookOf({ mine, kind: reason === 'baited' ? 'bad' : 'good' }), why(reason, result === 'win'));
+    const kind = reason === 'baited' ? 'bad' : 'good';
+    const caught = reason === 'hunted' || reason === 'baited';
+    spotlight(`ending ${result}`, caught ? (mine ? `caught-${kind}` : `their-caught-${kind}`) : lookOf({ mine, kind }), why(reason, result === 'win'));
+    sound(result, { wait: reason === 'escape' ? 500 : 200 });
+    if (reason === 'escape') sound('creak');
     replay.timer = window.setTimeout(() => play(game), 4600);
   }
   drawFinale(game);
@@ -404,9 +424,9 @@ function drawFinale(game: GameView): void {
   const { step } = replay!;
   $('[data-middle]')!.innerHTML = `<span>다시 보기 <b data-step>${step}</b> / ${moves.length}수</span>`;
   const them = josa(theirName(), '이', '가');
-  const again = rematch.me ? `<button type="button" class="primary" disabled>${theirName()}의 대답을 기다려요</button>` : `<button type="button" class="primary${rematch.them ? ' glow' : ''}" data-rematch>한 판 더 하기</button>`;
+  const again = rematch.me ? `<button type="button" class="primary" disabled>대답 기다리는 중</button>` : `<button type="button" class="primary${rematch.them ? ' glow' : ''}" data-rematch>한 판 더 하기</button>`;
   const running = step < moves.length;
-  setPanel(`over:${rematch.me}:${rematch.them}:${running}`, `<h2 class="${result}">${HEAD[result]}</h2><p>${rematch.them && !rematch.me ? `${them} 한 판 더 하자고 해요. 이번엔 ${game.iAmFirst ? '상대가' : '내가'} 먼저예요` : why(reason, result === 'win')}</p>
+  setPanel(`over:${view!.online.them}:${rematch.me}:${rematch.them}:${running}`, `<h2 class="${result}">${HEAD[result]}</h2><p>${rematch.them && !rematch.me ? `${them} 한 판 더 하자고 해요. 이번엔 ${game.iAmFirst ? '상대가' : '내가'} 먼저예요` : !view!.online.them && rematch.me ? `상대가 자리를 비웠어요. 돌아오면 이어져요` : why(reason, result === 'win')}</p>
   <div class="actions"><button type="button" data-replay="${running ? 'skip' : 'again'}">${running ? '건너뛰기' : '다시 보기'}</button>${again}</div>`);
 }
 
@@ -432,11 +452,12 @@ function play(game: GameView): void {
   clearTimeout(replay.timer);
   replay.step = 0;
   board!.clear();
-  // 긴 판도 30초 안에 끝나게 빨라진다.
-  const pace = Math.max(110, Math.min(420, 30_000 / game.over!.moves.length));
+  // 긴 판도 20초쯤이면 끝나게 빨라진다.
+  const pace = Math.max(110, Math.min(420, 19_000 / game.over!.moves.length));
   app.style.setProperty('--pace', `${Math.round(pace * 0.75)}ms`);
   const next = () => {
     drawStep(game);
+    if (replay!.step > 0) sound('step', { soft: 0.45 });
     // 그사이 재대결 신청이 왔을 수 있어, 화면 문구는 늘 최신 상태로 그린다.
     drawFinale(view!.game!);
     if (replay!.step >= game.over!.moves.length) return void app.style.removeProperty('--pace');
@@ -481,11 +502,19 @@ function receive(message: ServerMessage): void {
     }
   } else if (game.phase === 'setup') {
     delete app.dataset.result;
+    // 상대가 저택 문을 두드리며 들어온다.
+    if (before === null) sound('knock');
     setup(game);
   } else {
     if (before?.phase === 'setup' && before.round === game.round) toast(game.iAmFirst ? '내가 먼저 움직여요' : `${josa(theirName(), '이', '가')} 먼저 움직여요`);
+    if (before?.phase === 'setup' && before.round === game.round) sound('creak');
     table(game);
-    if (game.phase === 'play' && before?.round === game.round && game.turn > before.turn) reveal(game);
+    if (game.phase === 'play' && before?.round === game.round && game.turn > before.turn) {
+      sound('step', { wait: 120 });
+      reveal(game);
+      // 내 차례를 알리는 소리. 어떤 유령이 어디에 있는지와 상관없이 늘 같다.
+      if (game.myTurn) sound('turn', { wait: game.last?.captured === undefined ? 420 : 1500 });
+    }
   }
   void keepAwake();
 }
@@ -519,13 +548,22 @@ document.addEventListener('click', (e) => {
   if (!button) return;
   const data = button.dataset;
   const game = view?.game;
+  // 판과 쪽지는 소리 없이 누른다. 무엇을 눌렀는지 상대가 귀로 알 수 없게 한다.
+  if (!data.cell && !data.spot && data.mark === undefined) sound('tap');
+  if ('sound' in data) return soundSheet();
+  if (data.toggle) {
+    change(data.toggle as keyof Settings);
+    button.setAttribute('aria-checked', String(settings[data.toggle as keyof Settings]));
+    document.querySelectorAll('.speaker').forEach((el) => (el.innerHTML = speaker(settings.music || settings.effects)));
+    return;
+  }
   if ('create' in data) void create(button);
   else if ('resume' in data) enter(lastRoom()!);
   else if ('rules' in data) rules();
   else if ('share' in data) void share();
   else if ('leave' in data) {
     if (!game) leave();
-    else openSheet('<h2>저택을 나갈까요?</h2><p>자리는 그대로 남아 있어요. 같은 폰으로 다시 들어오면 이어서 할 수 있어요.</p><div class="actions"><button type="button" data-close>계속하기</button><button type="button" class="primary" data-exit>나가기</button></div>');
+    else openSheet('<h2>저택을 나갈까요?</h2><p>자리는 그대로 남아 있어요. 같은 폰으로 다시 들어오면 이어서 할 수 있어요.</p><div class="actions"><button type="button" data-exit>나가기</button><button type="button" class="primary" data-close>계속하기</button></div>');
   } else if ('exit' in data) leave();
   else if ('here' in data) enter(currentRoom()!);
   else if (!game) return;

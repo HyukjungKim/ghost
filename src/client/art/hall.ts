@@ -42,3 +42,7 @@ const PAPER: Record<Mark, [string, string]> = { good: ['#ffe7a8', '#6b4420'], ba
 /** 유령에 붙이는 의심 쪽지. 색과 표정이 모두 다르다. */
 export const tag = (mark: Mark) =>
   `<svg class="tag" viewBox="0 0 40 44" aria-hidden="true"><path d="M4 7L35 4L37 35L6 39Z" fill="${PAPER[mark][0]}" stroke="${PAPER[mark][1]}" stroke-width="2.500" stroke-linejoin="round"/><g fill="none" stroke="${PAPER[mark][1]}" stroke-width="3.200" stroke-linecap="round" transform="rotate(-4 20 21)">${FACES[mark]}</g><circle cx="20" cy="5.500" r="4.200" fill="#d8563f" stroke="#5b1f1a" stroke-width="1.500"/></svg>`.replace(/(\.\d)00\b/g, '$1');
+
+/** 놋쇠 나팔. 모두 끄면 소리 물결 대신 가위표를 그린다. */
+export const speaker = (on: boolean) =>
+  `<svg viewBox="0 0 44 40" aria-hidden="true"><path d="M5 15H12L23 6C24.500 5 26 6 26 8V32C26 34 24.500 35 23 34L12 25H5C3.800 25 3 24 3 23V17C3 16 3.800 15 5 15Z" fill="#cf9340" stroke="#ffe3a0" stroke-width="1.800" stroke-linejoin="round"/><path d="M12 15V25" stroke="#7b4a22" stroke-width="1.800"/>${on ? '<path d="M31 14C34 17 34 23 31 26M35.500 10C41 15 41 25 35.500 30" fill="none" stroke="#ffe3a0" stroke-width="2.600" stroke-linecap="round"/>' : '<path d="M31 15L41 25M41 15L31 25" stroke="#ff9d7a" stroke-width="3" stroke-linecap="round"/>'}</svg>`.replace(/(\.\d)00\b/g, '$1');
