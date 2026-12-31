@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#101c38" />
+    <meta name="description" content="달밤의 낡은 저택에서 서로의 유령을 알아맞히는 두 사람의 심리 대결" />
+    <title>착한 유령, 나쁜 유령</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -8 124 124'%3E%3Crect x='-12' y='-8' width='124' height='124' rx='28' fill='%231f3c62'/%3E%3Cpath d='M17 92C12 74 13 52 20 38C27 24 39 16 52 15C61 14 65 10 66 3C74 8 76 17 74 23C84 32 88 50 87 68C87 80 89 87 94 93C87 99 80 98 75 92C71 100 62 101 57 94C52 101 43 101 38 94C33 101 22 101 17 92Z' fill='%23ffefc4'/%3E%3Cpath d='M29 51C32 44 40 44 43 51M57 51C60 44 68 44 71 51M40 62C44 70 56 70 60 62' fill='none' stroke='%234c2e27' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <svg id="ink" width="0" height="0" aria-hidden="true"></svg>
+    <div id="app"></div>
+    <div id="notice" role="status" hidden></div>
+    <div id="sheet" hidden></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="./main.ts"></script>
+    <script>
+      // 통신이 끊겨 게임 파일을 못 받으면 빈 화면에 갇히지 않게 두 번까지 스스로 다시 불러온다.
+      addEventListener('load', function () {
+        var app = document.getElementById('app');
+        var tries = 0;
+        try {
+          tries = Number(sessionStorage.getItem('reload')) || 0;
+          sessionStorage.setItem('reload', app.firstElementChild ? 0 : tries + 1);
+        } catch (e) {
+          tries = 2;
+        }
+        if (app.firstElementChild) return;
+        if (tries < 2) return void setTimeout(function () { location.reload(); }, 600 * (tries + 1));
+        app.innerHTML = '<main style="padding:30vh 24px;text-align:center"><h1>게임을 불러오지 못했어요</h1><p>인터넷 연결을 확인해 주세요</p><button type="button" onclick="location.reload()">다시 불러오기</button></main>';
+      });
+    </script>
+  </body>
+</html>
