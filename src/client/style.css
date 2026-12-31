@@ -113,7 +113,7 @@ input::placeholder { color: #8a6f55; letter-spacing: 0; }
 .spots { position: relative; aspect-ratio: 424 / 224; filter: drop-shadow(0 8px 10px rgb(5 10 20 / .5)); }
 .spots .grid { position: absolute; inset: 5.36% 2.83%; display: grid; grid-template: repeat(2, 1fr) / repeat(4, 1fr); }
 .spots button { position: relative; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; opacity: 1; }
-.spots .ghost { position: absolute; left: 14%; top: 5%; width: 72%; transition: translate .18s; }
+.spots .ghost { position: absolute; left: 11%; top: 1%; width: 78%; transition: translate .18s; }
 .spots i, .piece i { position: absolute; left: 20%; right: 20%; bottom: 5%; height: 13%; border-radius: 50%; background: rgb(16 8 18 / .5); }
 .spots .picked { background: rgb(255 207 115 / .3); box-shadow: inset 0 0 0 3px var(--gold); }
 .spots .picked .ghost { translate: 0 -8%; }
@@ -145,7 +145,7 @@ input::placeholder { color: #8a6f55; letter-spacing: 0; }
 .board .grid button { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; translate: none; }
 .ghosts { pointer-events: none; isolation: isolate; }
 .piece { position: absolute; left: 0; top: 0; width: 16.667%; height: 16.667%; transition: transform var(--pace) cubic-bezier(.3, .9, .4, 1); }
-.piece .ghost { position: absolute; left: 11%; top: -2%; width: 78%; animation: bob 3s ease-in-out infinite; animation-delay: var(--delay); transition: scale .16s; transform-origin: 50% 90%; }
+.piece .ghost { position: absolute; left: 6%; top: -9%; width: 88%; animation: bob 3s ease-in-out infinite; animation-delay: var(--delay); transition: scale .16s; transform-origin: 50% 90%; }
 .piece .tag { position: absolute; right: -1%; top: -4%; width: 44%; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .45)); }
 .piece.picked .ghost { scale: 1.12; }
 @keyframes bob { 50% { transform: translateY(-3.5%); } }
@@ -164,7 +164,7 @@ input::placeholder { color: #8a6f55; letter-spacing: 0; }
 
 .reveal { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 6px; pointer-events: none; animation: show 2.3s both; }
 .reveal::before { content: ''; position: absolute; inset: 4%; background: radial-gradient(rgb(13 20 40 / .9) 25%, rgb(13 20 40 / 0) 68%); }
-.reveal .ghost { position: relative; width: 116px; animation: turn .45s .15s both; }
+.reveal .ghost { position: relative; width: 136px; animation: turn .45s .15s both; }
 .reveal p { position: relative; padding: 6px 16px; border-radius: 10px; background: var(--paper); color: var(--ink); box-shadow: 0 3px 0 rgb(13 20 40 / .8); }
 .reveal b { font: 400 21px var(--title); }
 @keyframes show { 0% { opacity: 0; } 14%, 80% { opacity: 1; } 100% { opacity: 0; } }
