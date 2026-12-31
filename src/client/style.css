@@ -210,6 +210,8 @@ input::placeholder { color: #8a6f55; letter-spacing: 0; }
 .rules li { display: flex; align-items: center; gap: 12px; }
 .rules .ghost { width: 54px; flex: none; }
 
+.card .fresh { display: block; width: 100%; margin-top: 10px; }
+
 /* 한마디 */
 .talk { position: relative; flex: none; padding: 0; }
 .talk .portrait { display: block; }

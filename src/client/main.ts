@@ -610,7 +610,7 @@ document.addEventListener('click', (e) => {
   else if ('leave' in data) {
     if (!game) leave();
     else if (view!.solo)
-      openSheet(`<h2>저택을 나갈까요?</h2><p>${game.phase === 'over' ? '다음에 새 판으로 다시 만나요.' : '하던 판은 그대로 남아 있어서 이어서 할 수 있어요.'}</p><div class="actions"><button type="button" data-exit>나가기</button><button type="button" class="primary" data-close>계속하기</button></div><button type="button" class="quiet" data-fresh>처음부터 새로 하기</button>`);
+      openSheet(`<h2>저택을 나갈까요?</h2><p>${game.phase === 'over' ? '다음에 새 판으로 다시 만나요.' : '하던 판은 그대로 남아 있어서 이어서 할 수 있어요.'}</p><div class="actions"><button type="button" data-exit>나가기</button><button type="button" class="primary" data-close>계속하기</button></div><button type="button" class="fresh" data-fresh>처음부터 새로 하기</button>`);
     else openSheet('<h2>저택을 나갈까요?</h2><p>자리는 그대로 남아 있어요. 같은 폰으로 다시 들어오면 이어서 할 수 있어요.</p><div class="actions"><button type="button" data-exit>나가기</button><button type="button" class="primary" data-close>계속하기</button></div>');
   } else if ('exit' in data) leave();
   else if ('here' in data) enter(currentRoom()!);
