@@ -1,158 +1,126 @@
 import type { Kind } from '../../shared/protocol';
 
 /**
- * 유령 그림. 모두 100x112 칸에 그린다. 뒤 옷자락, 몸, 주름과 빛, 옷과 소품, 얼굴, 손 순서로 겹친다.
- * - 달빛손님: 초승달처럼 말린 머리끝에 별을 달고, 살굿빛 목도리에 달 브로치를 꽂았다.
- * - 심술그림자: 불꽃처럼 삐친 머리, 찢어진 깃과 꿰맨 자국, 가늘게 뜬 호박색 눈.
- * - 수수께끼손님: 놋쇠 테를 두른 망토. 두건 속은 캄캄하고 두 눈만 빛난다. 누구의 것이든 똑같다.
+ * 유령 그림. 모두 100x112 칸에 그린다. 고풍스러운 동화책 삽화처럼 긴 실루엣, 가라앉은 색, 작은 표정으로 그린다.
+ * 굵은 테두리나 과장된 표정 대신 옷 주름과 빛으로 모양을 드러낸다.
+ * - 달빛손님: 상아빛 옷자락, 어깨에 두른 베일과 가느다란 초승달 장식
+ * - 심술그림자: 휘어진 뿔, 해진 망토, 가늘게 빛나는 호박색 눈
+ * - 수수께끼손님: 두건을 깊이 눌러쓴 망토. 캄캄한 속에서 두 눈만 희미하게 빛난다. 누구의 것이든 똑같다.
  *   정체가 드러나면 두건 안에 얼굴이 보이고 망토 앞이 열린다.
  */
 const GOOD_BODY =
-  'M18 91C12 75 12 56 18 42C24 28 36 20 50 19C61 18 68 14 68 7C68 3 65 1 61 2C68 -4 81 0 82 12C82.500 18 80 24 77 28C86 38 89 52 88 66C87.500 78 90 86 96 91C89 98 80 97 75 91C71 99 62 100 56.500 93C51 100 42 100 37 93C32 100 22 99 18 91Z';
+  'M48 9.500C57 10 64 8 66.500 3C67.700 .3 66.500 -2 63.800 -2.800C71 -5.500 77.500 .5 76 8.500C75.300 13 73 16.500 70.300 19.500C73 24.500 74 29.500 73.700 35C73 45 76 52 80 62C85 74 85 87 93 98C86 102 78 100 73 95C69 104 60 106 53.500 99C48 107 38 106 33.500 99C27 105 17 104 9 100C17 89 17 75 21 62C25 51 28 45 28 35C28 20 36 9.300 48 9.500Z';
 const BAD_BODY =
-  'M11 95C16 80 13 62 16 47C17 39 21 32 27 27C24 20 19 14 12 11C22 9 32 12 39 18C39 10 43 3 51 -1C50 7 54 12 60 16C66 11 75 8 86 11C79 15 75 20 74 27C81 35 85 46 85 60C85 76 87 86 93 95L79 90L70 102L59 92L49 103L39 92L28 102L23 91Z';
+  'M33 23C25 18 21 9 23 -2C29 6 37 10 45 11.500C49 10.800 53 10.800 57 11.500C65 9 73 4 78 -4C81 8 77 18 69 24C72 28 73 33 73 38C73 47 77 55 81 65C85 77 86 88 94 101L81 96L76 107L65 98L57 110L48 99L38 109L31 98L20 106L20 97L7 101C16 89 17 77 20 65C24 54 28 48 28 38C28 32 30 27 33 23Z';
 const CLOAK =
-  'M8 94C14 80 13 65 16 51C20 32 32 18 47 11C42 7 34 7 28 12C29 2 41 -4 52 0C64 4 75 16 80 30C86 45 85 58 87 71C88 81 91 88 95 93C89 100 81 100 75 94C70 101 61 101 55.500 95C50 101 42 101 37 95C32 101 25 102 20 95C16 98 12 97 8 94Z';
+  'M45 3C40 1 35 2 31 5C33 -3 43 -7 53 -3C67 2 76 17 78 35C79 47 82 56 85 67C89 80 88 90 95 99C88 104 80 102 75 96C70 104 61 105 55 98C49 106 40 105 35 98C29 105 20 104 15 99C12 101 8 101 5 99C13 88 13 77 16 66C20 53 21 46 23 34C26 20 34 8 45 3Z';
 /** 두건의 얼굴 구멍 */
-const HOLE = 'M47 20C60 24 76 36 76.500 54C76 67 64 74 50 74C36 74 24.500 67 24 55C23 41 33 27 47 20Z';
-const FRONT = 'M50 70C42 78 35 87 31 103H70C66 87 58 78 50 70Z';
+const HOLE = 'M48 16C60 20 69 30 69 42C69 54 60 61.500 50 61.500C40 61.500 31 54 31 42C31 31 37 21 48 16Z';
+const FRONT = 'M50 63C44 74 37 88 33 106H69C64 88 56 74 50 63Z';
+const SHAWL = 'M27.500 42C35 53 43 57.500 51 57.500C59 57.500 67 53 73.500 42C78 47 81 53 82.500 60C73 70 62 74 51 74C39 74 28 70 18.500 60C20 53 23 47 27.500 42Z';
 
 const DEFS = `
-<radialGradient id="g-good" cx=".36" cy=".3" r=".86"><stop offset="0" stop-color="#fffef8"/><stop offset=".45" stop-color="#fff3d2"/><stop offset=".78" stop-color="#f9d99d"/><stop offset="1" stop-color="#e3a56c"/></radialGradient>
-<linearGradient id="g-good-low" x1="0" y1="0" x2="0" y2="1"><stop offset=".7" stop-color="#f3b27c" stop-opacity="0"/><stop offset="1" stop-color="#ee9f6e" stop-opacity=".5"/></linearGradient>
-<radialGradient id="g-bad" cx=".36" cy=".3" r=".86"><stop offset="0" stop-color="#cfaef5"/><stop offset=".4" stop-color="#9a72d6"/><stop offset=".78" stop-color="#6b46a8"/><stop offset="1" stop-color="#43277a"/></radialGradient>
-<linearGradient id="g-bad-low" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="#1d0f45" stop-opacity="0"/><stop offset="1" stop-color="#1d0f45" stop-opacity=".66"/></linearGradient>
-<linearGradient id="g-cloak" x1=".1" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#d9ecf5"/><stop offset=".38" stop-color="#a3c4d8"/><stop offset=".75" stop-color="#6c93af"/><stop offset="1" stop-color="#46698a"/></linearGradient>
-<radialGradient id="g-void" cx=".5" cy=".55" r=".62"><stop offset="0" stop-color="#24395a"/><stop offset=".6" stop-color="#111d35"/><stop offset="1" stop-color="#080f20"/></radialGradient>
-<radialGradient id="g-glow"><stop offset="0" stop-color="#ffeeb0" stop-opacity=".75"/><stop offset="1" stop-color="#ffd977" stop-opacity="0"/></radialGradient>
-<linearGradient id="g-scarf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a6c"/><stop offset="1" stop-color="#bf4f49"/></linearGradient>
-<radialGradient id="g-amber" cx=".5" cy=".7" r=".75"><stop offset="0" stop-color="#fff6b4"/><stop offset=".55" stop-color="#ffd05a"/><stop offset="1" stop-color="#ef8f35"/></radialGradient>
-<linearGradient id="g-brass" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffebb0"/><stop offset=".5" stop-color="#dba24c"/><stop offset="1" stop-color="#8d5a24"/></linearGradient>
-<clipPath id="c-good"><path d="${GOOD_BODY}"/></clipPath><clipPath id="c-bad"><path d="${BAD_BODY}"/></clipPath><clipPath id="c-cloak"><path d="${CLOAK}"/></clipPath><clipPath id="c-hole"><path d="${HOLE}"/></clipPath><clipPath id="c-front"><path d="${FRONT}"/></clipPath>`;
+<linearGradient id="g-good" x1=".25" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fffdf4"/><stop offset=".4" stop-color="#f7ecd3"/><stop offset=".72" stop-color="#dfcbb2"/><stop offset="1" stop-color="#a998a8" stop-opacity=".78"/></linearGradient>
+<linearGradient id="g-veil" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#ecdcc4"/><stop offset="1" stop-color="#c3a995"/></linearGradient>
+<linearGradient id="g-bad" x1=".25" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#b09bd6"/><stop offset=".36" stop-color="#8069b2"/><stop offset=".7" stop-color="#54418a"/><stop offset="1" stop-color="#2a1f49" stop-opacity=".88"/></linearGradient>
+<linearGradient id="g-rag" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#665099"/><stop offset=".6" stop-color="#402f69"/><stop offset="1" stop-color="#211638"/></linearGradient>
+<linearGradient id="g-cloak" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#c9dae0"/><stop offset=".36" stop-color="#93adba"/><stop offset=".72" stop-color="#5f7d90"/><stop offset="1" stop-color="#3c566b"/></linearGradient>
+<radialGradient id="g-void" cx=".5" cy=".6" r=".65"><stop offset="0" stop-color="#22324a"/><stop offset="1" stop-color="#0a111f"/></radialGradient>
+<radialGradient id="g-glow"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".6"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+<linearGradient id="g-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0a84e"/><stop offset="1" stop-color="#ffeaa6"/></linearGradient>
+<linearGradient id="g-brass" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#f4dfac"/><stop offset=".5" stop-color="#c79a55"/><stop offset="1" stop-color="#7f5a30"/></linearGradient>
+<clipPath id="c-good"><path d="${GOOD_BODY}"/></clipPath><clipPath id="c-bad"><path d="${BAD_BODY}"/></clipPath><clipPath id="c-cloak"><path d="${CLOAK}"/></clipPath><clipPath id="c-hole"><path d="${HOLE}"/></clipPath><clipPath id="c-shawl"><path d="${SHAWL}"/></clipPath><clipPath id="c-front"><path d="${FRONT}"/></clipPath>`;
 
-const line = (d: string, color: string, width: number, extra = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
-const fill = (d: string, color: string, extra = '') => `<path d="${d}" fill="${color}" ${extra}/>`;
-const shape = (d: string, color: string, stroke: string, width = 2.4) => `<path d="${d}" fill="${color}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round"/>`;
+const line = (d: string, color: string, width: number, opacity = 1) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${opacity < 1 ? ` opacity="${opacity}"` : ''}/>`;
+const fill = (d: string, color: string, opacity = 1) => `<path d="${d}" fill="${color}"${opacity < 1 ? ` opacity="${opacity}"` : ''}/>`;
+const shape = (d: string, color: string, stroke: string, width = 1.5) => `<path d="${d}" fill="${color}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round"/>`;
+const oval = (x: number, y: number, rx: number, ry: number, color: string, opacity = 1) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${color}"${opacity < 1 ? ` opacity="${opacity}"` : ''}/>`;
+
+/** 아래로 흐르는 옷 주름. 어두운 골과 밝은 등을 번갈아 둔다. */
+const FOLDS = 'M34 100C29 90 33 78 38 66C38 80 40 91 46 102ZM54 101C54 88 53 78 55 68C59 80 62 90 67 99ZM74 97C71 85 69 76 67 66C74 75 79 86 86 100Z';
+const RIDGES = 'M23 98C24 86 27 76 31 66M50 98C49 88 48 80 48 72M71 96C69 88 66 80 63 72';
+/** 오른쪽 그늘 */
+const SHADE = 'M62 8C70 22 66 34 69 46C73 62 73 82 80 104H104V-6H74Z';
+
+/** 작은 판에서도 표정이 읽히도록 얼굴을 조금 키운다. */
+const near = (face: string) => `<g transform="translate(-6.600 -5) scale(1.130)">${face}</g>`;
 
 /* ---------- 달빛손님 ---------- */
 
-const COCOA = '#5a3328';
-const GOOD_LINE = '#85522f';
+const UMBER = '#40303a';
+const GOOD_LINE = '#6e5449';
 
-const eye = (x: number) => `<ellipse cx="${x}" cy="51" rx="5.6" ry="7.400" fill="${COCOA}"/><ellipse cx="${x}" cy="55" rx="3.600" ry="2.600" fill="#b9744a"/><ellipse cx="${x - 1.7}" cy="47.600" rx="2.300" ry="2.700" fill="#fff"/><circle cx="${x + 2}" cy="53.500" r="1.100" fill="#fff"/>`;
-const goodBlush = `<ellipse cx="25.500" cy="60" rx="6.500" ry="4.200" fill="#f58d70" opacity=".6"/><ellipse cx="74.500" cy="60" rx="6.500" ry="4.200" fill="#f58d70" opacity=".6"/>${line('M23.500 61.500L25 58.500M27 61.500L28.500 58.500M72 61.500L73.500 58.500M75.500 61.500L77 58.500', '#d9634c', 1.1, 'opacity=".8"')}`;
-const GOOD_FACE = `${goodBlush}${eye(36)}${eye(64)}
-${line('M30.500 39.500C33 37.500 36 37.200 38.500 38.200M69.500 39.500C67 37.500 64 37.200 61.500 38.200', COCOA, 2.2)}
-${shape('M43.500 57.500C46 59 54 59 56.500 57.500C56.500 64.500 54 67.500 50 67.500C46 67.500 43.500 64.500 43.500 57.500Z', '#8d3834', COCOA, 1.9)}
-${fill('M46.200 64.600C48 62.300 52 62.300 53.800 64.600C52 66.900 48 66.900 46.200 64.600Z', '#ff9d8b')}`;
-/** 잡혔을 때: 동그래진 눈과 눈물 한 방울 */
-const GOOD_CAUGHT = `${goodBlush}
-<ellipse cx="36" cy="50" rx="7.600" ry="8.600" fill="#fff" stroke="${COCOA}" stroke-width="2"/><ellipse cx="64" cy="50" rx="7.600" ry="8.600" fill="#fff" stroke="${COCOA}" stroke-width="2"/>
-<circle cx="37" cy="51.500" r="4" fill="${COCOA}"/><circle cx="63" cy="51.500" r="4" fill="${COCOA}"/><circle cx="35.700" cy="50" r="1.400" fill="#fff"/><circle cx="61.700" cy="50" r="1.400" fill="#fff"/>
-${line('M27.500 38.500C30 35 34.500 33.500 38.500 34.500M72.500 38.500C70 35 65.500 33.500 61.500 34.500', COCOA, 2.6)}
-${line('M43.500 67C45 62.500 47.500 65.500 50 63C52.500 65.500 55 62.500 56.500 67', COCOA, 2.6)}
-${shape('M76 55C80.500 61 81.500 66.500 77 67.500C72.300 67.500 72 61.500 76 55Z', '#9adcf5', '#3a7d9c', 1.5)}${line('M75 62.500C74.700 64 75.300 65.200 76.300 65.500', '#fff', 1.2)}`;
-
-const star = (x: number, y: number, r: number) =>
-  `M${Array.from({ length: 10 }, (_, i) => {
-    const a = (i * Math.PI) / 5 - Math.PI / 2;
-    const d = i % 2 ? r * 0.48 : r;
-    return `${(x + d * Math.cos(a)).toFixed(1)} ${(y + d * Math.sin(a)).toFixed(1)}`;
-  }).join('L')}Z`;
+const goodBlush = `${oval(37, 42.5, 4.2, 2.4, '#e39a86', 0.42)}${oval(64, 42.5, 4.2, 2.4, '#e39a86', 0.42)}`;
+const GOOD_FACE = `${goodBlush}${oval(42.5, 35.5, 3.1, 4.6, UMBER)}${oval(59, 35.5, 3.1, 4.6, UMBER)}${oval(41.6, 33.7, 1, 1.4, '#fff')}${oval(58.1, 33.7, 1, 1.4, '#fff')}
+${line('M47.300 43.500C49 45.700 52.500 45.700 54.200 43.500', UMBER, 1.7)}`;
+/** 잡혔을 때: 눈을 내리깔고 눈물 한 방울 */
+const GOOD_CAUGHT = `${goodBlush}${line('M38.800 35.500C40.500 38.700 44.500 38.700 46.200 35.500M55.300 35.500C57 38.700 61 38.700 62.700 35.500', UMBER, 1.9)}${line('M38 29.500C40 27.300 43 26.700 45 27M63.500 29.500C61.500 27.300 58.500 26.700 56.500 27', UMBER, 1.4, 0.8)}
+${line('M48 45.800C49.500 44 52 44 53.500 45.800', UMBER, 1.7)}${shape('M61.500 40C63.800 43.500 64.300 46.500 62 47C59.500 47 59.700 43.500 61.500 40Z', '#b9dcea', '#64899c', 0.9)}`;
 
 const good = (face = GOOD_FACE) => `
-${shape('M22 82H84C86 90 86 98 82 103C77 106 72 104 68 99C64 105 57 106 52 101C46 106 39 105 35 100C30 105 24 104 21 99C19 94 20 88 22 82Z', '#c98a5c', GOOD_LINE)}
+${shape('M19 84H84C87 92 87 100 84 105C79 109 73 106 69 102C64 109 56 109 51 104C45 109 37 108 33 103C28 108 21 107 17 103C15 98 16 91 19 84Z', '#86727c', GOOD_LINE, 1.2)}
 ${shape(GOOD_BODY, 'url(#g-good)', GOOD_LINE)}
-<g clip-path="url(#c-good)">
-  <path d="${GOOD_BODY}" fill="url(#g-good-low)"/>
-  ${fill('M83 30C79 44 83 58 78 72C75 82 73 92 76 102H104V26Z', '#c98656', 'opacity=".34"')}
-  ${fill('M36 104C32 95 33 86 38 78C38 86 41 92 45 99ZM56 104C54 94 55 87 59 79C59 87 62 92 66 98Z', '#c47d4c', 'opacity=".4"')}
-  ${line('M25.500 95C23.500 91 23 88 23.500 85M47.500 97C46 94 46 92 46.500 90', '#fffdf0', 2.4, 'opacity=".85"')}
-  ${line('M20.500 58C19 42 28 28 45 23.500', '#fff', 4.6, 'opacity=".95"')}${line('M21.500 67V66.500', '#fff', 4, 'opacity=".9"')}
-  ${line('M72 17C76 14 77 9 75 5', '#fff', 2.4, 'opacity=".8"')}
-  ${line('M85 46C86.500 56 85.500 64 85 72', '#fff0c8', 1.8, 'opacity=".9"')}
-  ${fill(`${star(33, 90, 2.3)}${star(69, 92, 2)}`, '#fff8d8')}
-</g>
-${shape('M22 72C15 74 9 80 6 88L13 86.500L14 93C20 90 26 84 30 78Z', '#cf5f52', '#7c2f33', 2)}${line('M11 85C15 80 19 77 24 75', '#f3a488', 1.6)}
-${shape('M18.500 67C28 74 40 76.500 51 76.500C63 76.500 76 74 86.500 67C88.500 71 88 75 86 78C76 84 64 86 51 86C38 86 27 84 18 78.500C16.500 75 16.500 71 18.500 67Z', 'url(#g-scarf)', '#7c2f33', 2)}
-${line('M22 72.500C32 78 42 79.700 50 79.700M62 79C70 78 78 75.500 84 72', '#ffc2a3', 1.7, 'opacity=".9"')}${line('M27 80C29 78.500 30 77 30.500 75.500M73 81.500C71.500 80 71 78.500 71 77', '#8d353a', 1.5)}
-<circle cx="52" cy="81" r="6.700" fill="url(#g-brass)" stroke="#6b3d1b" stroke-width="1.800"/>${fill('M54.800 77.300A4.500 4.500 0 1 0 55.800 83.600A3.900 3.900 0 0 1 54.800 77.300Z', '#fffbe2')}
-${face}
-${shape('M17 68C10 69 4 64.500 5.500 58.500C7 53.500 13.500 54 17.500 58.500C20 61.500 20.500 66 17 68Z', '#fff6dc', GOOD_LINE)}${line('M9 60C10 58.500 12 58.500 13.500 60', '#fff', 1.8)}
-${shape('M87 68C94 68 99.500 63 97.500 57.500C95.500 53 89.500 54 86 58.500C83.500 62 83.500 66.500 87 68Z', '#fbdfae', GOOD_LINE)}
-${line('M62 2.500C59 4 58 6.500 58 9', '#b98a3e', 1.3)}${shape(star(58, 13.500, 5.6), '#ffe07a', '#99611f', 1.6)}<circle cx="56.800" cy="12.300" r="1.100" fill="#fff"/>`;
+<g clip-path="url(#c-good)">${fill(SHADE, '#9b7d79', 0.3)}${fill(FOLDS, '#8d7078', 0.34)}${line(RIDGES, '#fffaf0', 2, 0.6)}
+  ${line('M30.500 34C30.500 21 37 12.500 47 11.500', '#fff', 2.4, 0.95)}${line('M66 11C70.500 8.500 72.300 4.500 71 .5', '#fff', 1.500, 0.8)}</g>
+${shape(SHAWL, 'url(#g-veil)', GOOD_LINE, 1.3)}
+<g clip-path="url(#c-shawl)">${fill('M60 52C66 56 70 62 70 74H90V40Z', '#9b7d79', 0.28)}${line('M25 50C33 61 42 65 50 65.500M22 56C30 65.500 39 69.500 46 70M78 50C71 60 63 64.500 56 65.500', '#a98d7d', 1.2, 0.7)}${line('M27 45.500C35 56 43 60.500 51 60.500', '#fff', 1.500, 0.85)}</g>
+${line('M19.500 61C29 70.500 39.500 73 51 73C62 73 72.500 70 81.500 60.800', 'url(#g-brass)', 1.300)}
+<path d="M55.500 56.800A7 7 0 1 0 57.500 67.800A6 6 0 0 1 55.500 56.800Z" fill="url(#g-brass)" stroke="#6b4a28" stroke-width=".9"/>${line('M46.500 65C45.700 62 46.700 59.500 48.700 58', '#fff6dc', 0.9)}
+${near(face)}`;
 
 /* ---------- 심술그림자 ---------- */
 
-const INK = '#25124c';
+const INK = '#1c1231';
 
-const badEye = (flip: boolean) => `<g${flip ? ' transform="matrix(-1 0 0 1 100 0)"' : ''}>${shape('M23.500 45.500C30 45.500 40 48.500 46.500 53.500C46 60.500 41.500 64 35.500 63.500C28 62.800 23.800 55.500 23.500 45.500Z', 'url(#g-amber)', INK, 2)}
-${line('M22 42.800C30 42.200 41 46.500 48 53', INK, 4.4)}</g>`;
-const badBlush = `<ellipse cx="24" cy="67" rx="6" ry="3.800" fill="#f27fae" opacity=".55"/><ellipse cx="76" cy="67" rx="6" ry="3.800" fill="#f27fae" opacity=".55"/>`;
-const BAD_FACE = `${badBlush}${badEye(false)}${badEye(true)}
-<ellipse cx="38" cy="56.500" rx="2.700" ry="4.600" fill="${INK}"/><ellipse cx="62" cy="56.500" rx="2.700" ry="4.600" fill="${INK}"/><circle cx="36.900" cy="54.800" r="1.200" fill="#fff"/><circle cx="60.900" cy="54.800" r="1.200" fill="#fff"/>
-${shape('M34.500 68.500C42 72 57 72.500 67.500 66C67 74 60 79.500 51.500 79.500C43 79.500 36 75.500 34.500 68.500Z', '#48163c', INK, 2.2)}
-${fill('M41 78C45 74.500 55 74.500 59 77.800C55 80 46 80.200 41 78Z', '#e36a8c')}${fill('M39 70.600L44.600 71.700L42.600 76.500ZM57.500 71L63.300 69L61.800 74.800Z', '#fff8e8')}
-${line('M67 63.500C69 64.500 69.800 66 69.500 68', INK, 2.2)}`;
-/** 잡혔을 때: 바라던 대로 됐다며 한쪽 눈을 감고 혀를 내민다 */
-const BAD_CAUGHT = `${badBlush}
-${line('M26 56C30 48.500 41 48.500 45.500 56', INK, 4)}<ellipse cx="64" cy="55" rx="9.300" ry="9.800" fill="url(#g-amber)" stroke="${INK}" stroke-width="2"/><ellipse cx="62.500" cy="56" rx="3.400" ry="4.800" fill="${INK}"/><circle cx="61.200" cy="54" r="1.500" fill="#fff"/>
-${line('M55 42.500C61 37.500 69 37.500 75 41.500M27 45C32 41.500 38 41.500 43 44.500', INK, 3.8)}
-${shape('M35 68C43 73.500 57 73.500 66 67C65 76 58.500 80.500 50.500 80.500C42.500 80.500 36 76 35 68Z', '#48163c', INK, 2.2)}
-${shape('M45.500 75.500C48 72.800 56 72.800 58 75.500C60.500 85 58 90.500 52.500 90.500C47 90.500 44 84 45.500 75.500Z', '#f5859f', INK, 1.9)}${line('M52 77.500V84', '#c4506f', 1.4)}${fill('M39 70.300L44.500 72L41.500 76.500Z', '#fff8e8')}`;
+const almond = (d: string) => `${shape(d, 'url(#g-amber)', INK, 1.2)}`;
+const RIGHT_EYE = 'M65.500 32.500C60.500 32.300 56 34.500 54 39.300C59.500 41.500 65 39.500 65.500 32.500Z';
+const BAD_FACE = `${oval(43, 37, 8, 7, 'url(#g-glow)', 0.7)}${oval(59, 37, 8, 7, 'url(#g-glow)', 0.7)}${almond('M36 32.500C41 32.300 45.500 34.500 47.500 39.300C42 41.500 36.500 39.500 36 32.500Z')}${almond(RIGHT_EYE)}
+${oval(42.500, 36.800, 1.200, 2.300, INK)}${oval(59, 36.800, 1.200, 2.300, INK)}
+${line('M42.500 46.800C47.500 50.300 55 49.800 60 44.800', INK, 1.8)}${fill('M54.500 48.600L57.800 47.200L56.800 51.300Z', '#f4ead8')}`;
+/** 잡혔을 때: 바라던 대로 됐다는 눈짓과 웃음 */
+const BAD_CAUGHT = `${oval(59, 37, 9, 8, 'url(#g-glow)', 0.7)}${line('M36.500 37.500C39 33.800 44 33.800 46.800 37.500', INK, 2)}${almond(RIGHT_EYE)}${oval(59, 36.800, 1.200, 2.300, INK)}${line('M55 29.500C58.500 27 63 26.800 66.500 28.500', INK, 1.4, 0.8)}
+${shape('M40.500 44.500C47 48 55.500 47.500 62 43C61 50.500 56 53.500 51 53.300C45.500 53.300 41.500 50 40.500 44.500Z', '#3a1530', INK, 1.3)}${fill('M43.800 46.300L47.300 47.300L45.500 50.200ZM55.500 46.800L59 45L58 49Z', '#f4ead8')}`;
 
+const RAG = 'M27.500 44C35 55 43 59 51 59C59 59 67 55 73.500 44C79 49 82 56 84 64L77.500 66.500L77 73.500L68.500 71L63.500 79L55.500 73.500L48.500 81.500L42 73.500L34 78.500L30.500 70L22 71.500L23 65L16 64C19 56 23 49 27.500 44Z';
 const bad = (face = BAD_FACE) => `
-${shape('M16 82H88C90 92 92 98 97 104L84 100L76 108L66 99L56 108L46 100L36 108L28 100L14 105C17 97 16 90 16 82Z', '#321a63', INK)}
+${shape('M18 85H86C89 94 91 101 96 108L83 104L74 112L64 105L54 113L45 105L35 112L27 104L12 109C16 101 17 93 18 85Z', '#1d1434', INK, 1.2)}
 ${shape(BAD_BODY, 'url(#g-bad)', INK)}
-<g clip-path="url(#c-bad)">
-  <path d="${BAD_BODY}" fill="url(#g-bad-low)"/>
-  ${fill('M79 28C74 44 80 58 75 74C72 86 72 94 72 106H106V20Z', INK, 'opacity=".36"')}
-  ${fill('M38 106C33 97 35 88 40 81C40 89 43 94 47 100ZM58 106C55 96 57 88 61 81C61 89 65 93 69 98Z', INK, 'opacity=".42"')}
-  ${line('M19.500 60C18 47 22 36 31 30', '#f3e2ff', 4, 'opacity=".85"')}${line('M20.500 69V68.500', '#f3e2ff', 3.4, 'opacity=".75"')}
-  ${line('M18 12.500C25 13 30 17 34 22M47 5C45 10 47 15 51 19M80 12.500C73 14 69 17 66 22', '#e2c8ff', 2.4, 'opacity=".8"')}
-  ${line('M82.500 48C84 58 82.500 66 83 74', '#b491ea', 1.7, 'opacity=".9"')}
-</g>
-${line('M55 25L66 33M57 30.500L60 26M61 33.500L64 29.200', INK, 1.8, 'opacity=".85"')}
-${shape('M15 71C26 80 40 83 51 83C63 83 77 80 87 71L90 82L82 84L80 92L70 87L63 95L54 89L45 96L37 88L28 93L24 85L13 84Z', '#3b2070', INK, 2)}
-${line('M20 78C30 84 41 86.500 51 86.500C62 86.500 74 84 83 78', '#8e69c9', 1.500, 'stroke-dasharray="3.200 3"')}
-${face}
-${shape('M18 74C11 78 3.500 75 3.500 68L1.500 62L7 64L8.500 58L12.500 62.500L17 60C21 64 22 71 18 74Z', '#a37ade', INK)}${line('M8 68C9 66.500 11 66 13 66.500', '#dcc2fa', 1.7)}
-${shape('M84 74C91 78 98.500 75 98.500 68L100.500 62L95 64L93.500 58L89.500 62.500L85 60C81 64 80 71 84 74Z', '#7950bb', INK)}`;
+<g clip-path="url(#c-bad)">${fill(SHADE, INK, 0.34)}${fill(FOLDS, INK, 0.42)}${line(RIDGES, '#a996d0', 1.700, 0.5)}
+  ${line('M30.500 38C30.500 30 32.500 25 37 21M24.500 3C26 10 30 15 35.500 18.500', '#dccff2', 2, 0.8)}${line('M76 1.500C73.500 8 69.500 12 64 14.500', '#dccff2', 1.600, 0.7)}${line('M71.300 32C72 45 76 54 79 64C82 75 83 84 87 94', '#a58fd0', 1.300, 0.7)}</g>
+${shape(RAG, 'url(#g-rag)', INK, 1.3)}
+${line('M27.500 47C35 58 43 62 51 62C59 62 67 58 73.500 47.500', '#8e78bb', 1.300, 0.75)}${line('M29 58L31.500 66M41 64L42 70M62 63.500L63 72M73 58L72.500 65', '#120b22', 1.200, 0.7)}
+<circle cx="51" cy="62" r="4.300" fill="#a9a3b8" stroke="${INK}" stroke-width="1.100"/><path d="M48.700 61.500C49.300 59.800 50.500 59.300 51.800 59.500" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round"/>${line('M44.500 67.500L58 56.500', '#c9c4d6', 1.300)}
+${near(face)}`;
 
 /* ---------- 수수께끼손님 ---------- */
 
-const NAVY = '#1c3049';
+const NAVY = '#1b2b3d';
 
-const keyhole = (x: number, y: number, s: number) =>
-  `<g transform="translate(${x} ${y}) scale(${s})"><circle r="13.500" fill="url(#g-brass)" stroke="#5a3a1c" stroke-width="2.600"/><circle r="9.800" fill="none" stroke="#7d4f20" stroke-width="1.200" opacity=".8"/>${line('M-8.500 -7.500C-5.500 -10.500 -1 -11.300 3 -10.700', '#fff9dc', 2)}<path d="M0 -7A4.600 4.600 0 0 1 2.700 .9L4.400 7.500H-4.400L-2.700 .9A4.600 4.600 0 0 1 0 -7Z" fill="${NAVY}"/></g>`;
+const clasp = `<circle cx="50" cy="66" r="6.200" fill="url(#g-brass)" stroke="#51391f" stroke-width="1.200"/><circle cx="50" cy="66" r="4.500" fill="none" stroke="#7a5830" stroke-width=".7"/>${line('M45.800 63.500C46.800 61.700 48.500 60.900 50.300 61', '#fff3d3', 0.9)}<path d="M50 62.800A2 2 0 0 1 51.200 66.300L51.900 69.300H48.100L48.800 66.300A2 2 0 0 1 50 62.800Z" fill="${NAVY}"/>`;
 
 /** 망토. 안쪽(inside)만 바꿔서 정체를 숨기거나 드러낸다. */
 const cloak = (inside: string, front = '') => `
-${shape('M14 84H89C91 92 92 98 89 103C84 107 78 105 73 101C68 107 60 107 55 102C49 107 41 107 37 102C31 107 25 106 21 102C16 105 12 102 12 97C12 92 13 88 14 84Z', '#2f4c69', NAVY)}
+${shape('M15 86H89C92 94 93 101 90 106C85 110 78 108 73 104C68 110 60 110 55 105C49 110 41 110 36 105C30 110 23 109 19 105C14 108 10 105 10 100C11 95 13 90 15 86Z', '#223749', NAVY, 1.2)}
 ${shape(CLOAK, 'url(#g-cloak)', NAVY)}
-<g clip-path="url(#c-cloak)">
-  ${fill('M81 34C77 52 83 68 77 104H106V26Z', NAVY, 'opacity=".34"')}
-  ${fill('M27 104C22 94 24 86 29 77C30 87 32 93 36 99ZM71 104C68 94 69 86 73 77C74 87 77 92 82 98Z', NAVY, 'opacity=".36"')}
-  ${fill('M17 98C15 90 17 83 20 76C21 85 23 90 26 96ZM62 98C60 91 61 85 62 80C65 87 67 91 69 95Z', '#d5e9f2', 'opacity=".42"')}
-  ${line('M10 90C13 93 17 94 20 90.500C25 97 32 96 37 90.500C42 96 50 96 55.500 90.500C61 96 70 96 75 89.500C81 95 88 95 93 89', '#e2b25c', 1.700)}
-  ${front ? `${fill(FRONT, NAVY)}<g clip-path="url(#c-front)">${front}</g>${line(FRONT.slice(0, FRONT.indexOf('H')), 'url(#g-brass)', 2.2)}${line('M70 103C66 87 58 78 50 70', 'url(#g-brass)', 2.2)}` : `${line('M50 74C49 84 50 92 51 101', NAVY, 2, 'opacity=".75"')}${line('M52.500 88C52.500 92 53 96 53.500 100', '#d5e9f2', 1.3, 'opacity=".5"')}`}
-  ${line('M20 55C22 37 31 23 45 15.500', '#f1fafe', 3.8, 'opacity=".8"')}
-  ${line('M45 6C52 5 59 8 64 14M36 6.500C40 5 43 5 46 6.500', '#d5e9f2', 1.9, 'opacity=".75"')}${line('M47 11C52 11.500 56 14 59 18', NAVY, 1.900, 'opacity=".6"')}
-</g>
-<path d="${HOLE}" fill="url(#g-void)" stroke="${NAVY}" stroke-width="8.400"/><g clip-path="url(#c-hole)">${inside}</g>
-<path d="${HOLE}" fill="none" stroke="#a9c8d9" stroke-width="5"/><path d="${HOLE}" fill="none" stroke="url(#g-brass)" stroke-width="2"/>
-${keyhole(50, 79, 0.6)}`;
+<g clip-path="url(#c-cloak)">${fill('M66 6C76 24 73 42 75 56C78 74 77 90 84 106H106V-6Z', NAVY, 0.32)}
+  ${fill('M27 102C22 90 25 78 31 66C31 80 33 92 39 102ZM70 100C67 88 66 78 66 66C73 76 77 88 83 101Z', NAVY, 0.36)}${line('M17 96C18 86 21 76 25 65M43 98C42 88 43 80 45 73M61 97C61 88 59 80 57 73', '#dfeaee', 1.700, 0.45)}
+  ${line('M25.500 36C28 22 35 11 46 6', '#f4fafb', 2.400, 0.8)}${line('M43 -1.500C49 -3 56 -.5 61 4.500', '#eef6f8', 1.300, 0.7)}${line('M46 3.500C52 5 57 8 60 12.500M27 55C24 62 22 69 21 76', NAVY, 1.200, 0.45)}
+  ${line('M4 95C9 97.500 13 97 16.500 94C22 100 30 100 35.500 93.500C41 100.500 49 100.500 55 93.500C61 100 69 100 75 92C80 97.500 87 98.500 94 95', 'url(#g-brass)', 1.300)}
+  ${front ? `<g clip-path="url(#c-front)">${front}</g>${line('M50 63C44 74 37 88 33 106M50 63C56 74 64 88 69 106', 'url(#g-brass)', 1.600)}` : line('M50 66C49 78 50 90 51.500 102', NAVY, 1.300, 0.7)}</g>
+<path d="${HOLE}" fill="url(#g-void)" stroke="${NAVY}" stroke-width="5.600"/><g clip-path="url(#c-hole)">${inside}</g>
+<path d="${HOLE}" fill="none" stroke="#b9ced6" stroke-width="3.200"/><path d="${HOLE}" fill="none" stroke="url(#g-brass)" stroke-width="1.200"/>${clasp}`;
 
-const glimmer = (x: number) => `<circle cx="${x}" cy="51" r="11" fill="url(#g-glow)"/><ellipse cx="${x}" cy="51" rx="4.600" ry="6.200" fill="#fff3bd"/><ellipse cx="${x}" cy="52.500" rx="2.500" ry="3.600" fill="#fffdf0"/>`;
-const hidden = () => cloak(`${line('M31 46C32 38 38 31 46 27.500', '#3d587c', 2.4, 'opacity=".7"')}${glimmer(39.500)}${glimmer(60.500)}`);
+const glimmer = (x: number) => `${oval(x, 41, 8.500, 8.500, 'url(#g-glow)')}${oval(x, 41, 2.500, 3.800, '#fff0c4')}`;
+const hidden = () => cloak(`${line('M35.500 40C36.500 32 41 25.500 48 22', '#4b6078', 1.500, 0.6)}${glimmer(42)}${glimmer(58.500)}`);
 
-const SKIN: Record<Kind, string> = { good: '#fbe6ba', bad: '#7a53b8' };
 /** 두건 속에 얼굴이 드러난 모습. 끝난 뒤에도 누구의 유령이었는지 알아볼 수 있게 한다. */
-const unveiled = (kind: Kind, face: string) =>
-  cloak(
-    `<path d="${HOLE}" fill="url(#g-${kind})"/>${fill('M20 18H80V44C70 27 38 24 20 46Z', kind === 'good' ? '#c98656' : INK, 'opacity=".35"')}<g transform="translate(12.500 6.500) scale(.75)">${face}</g>`,
-    `${fill(FRONT, SKIN[kind])}${fill('M50 70L67 101H54Z', kind === 'good' ? '#c98656' : INK, 'opacity=".3"')}`,
+const unveiled = (kind: Kind, face: string) => {
+  const [skin, dark] = kind === 'good' ? ['#f0e2ca', '#9b7d79'] : ['#6a5597', INK];
+  return cloak(
+    `<path d="${HOLE}" fill="url(#g-${kind})"/>${fill('M28 12H72V38C66 26 38 22 28 40Z', dark, 0.4)}<g transform="translate(-.5 5.500)">${near(face)}</g>`,
+    `${fill(FRONT, skin)}${fill('M52 63C55 78 56 92 57 106H72ZM44 78C43 88 43 97 44 106H38Z', dark, 0.32)}`,
   );
+};
 
 export type Look = Kind | 'hidden' | `their-${Kind}` | `caught-${Kind}` | `their-caught-${Kind}`;
 

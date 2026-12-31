@@ -103,6 +103,7 @@ input::placeholder { color: #8a6f55; letter-spacing: 0; }
 .title h1 { font-size: 34px; }
 .title p { min-height: 3em; margin-top: 6px; font-size: 15px; color: #d5e4dd; }
 .away { color: #ffb08a; font-weight: 400; }
+.ghost { overflow: visible; }
 .cast { display: flex; justify-content: center; gap: 14px; }
 .cast figure { flex: 1; max-width: 200px; display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 14px; background: rgb(10 24 36 / .55); border: 1.5px solid rgb(185 208 204 / .28); }
 .cast .ghost { width: 52px; flex: none; }
