@@ -28,6 +28,8 @@ export interface Game {
   moves: Move[];
   quiet: number;
   marks: [Record<number, Mark>, Record<number, Mark>];
+  /** 잡는 순간 쪽지가 맞았는지. 남은 쪽지는 끝날 때 센다. */
+  guesses?: [boolean[], boolean[]];
   /** 무승부면 null */
   winner: Seat | null;
   reason: Reason | null;
@@ -77,6 +79,16 @@ function finish(game: Game, winner: Seat | null, reason: Reason): void {
   game.reason = reason;
 }
 
+/** 잡은 유령과 끝까지 남은 유령에 붙인 쪽지가 얼마나 맞았는지 */
+export function guessOf(game: Game, seat: Seat): { right: number; total: number } {
+  const left = game.ghosts.flatMap((g) => {
+    const mark = game.marks[seat][g.id];
+    return mark === 'good' || mark === 'bad' ? [mark === g.kind] : [];
+  });
+  const all = [...(game.guesses?.[seat] ?? []), ...left];
+  return { right: all.filter(Boolean).length, total: all.length };
+}
+
 /** 지금 탈출할 수 있는 유령. 내 차례에 문 위에 있다면 지난 차례에 도착해 상대의 한 수를 버틴 것이다. */
 export const canEscape = (game: Game, seat: Seat, ghost: Ghost) =>
   game.phase === 'play' && turnOf(game) === seat && ghost.owner === seat && ghost.kind === 'good' &&
@@ -99,6 +111,10 @@ function move(game: Game, seat: Seat, id: number, ownTo: number): boolean {
   }
   there.cell = null;
   game.quiet = 0;
+  const mark = game.marks[seat][there.id];
+  // 이 기능이 생기기 전에 시작한 판도 이어서 할 수 있게 한다.
+  game.guesses ??= [[], []];
+  if (mark === 'good' || mark === 'bad') game.guesses[seat].push(mark === there.kind);
   delete game.marks[seat][there.id];
   const left = game.ghosts.some((g) => g.owner === there.owner && g.kind === there.kind && g.cell !== null);
   if (!left) {

@@ -24,6 +24,15 @@ test('창 2개로 배치부터 탈출, 다시 보기, 재대결까지. 중간에
   expect(second.log.filter((t) => t.startsWith('{')).length).toBe(quietBefore);
   await expect(second.page.locator('.piece .tag')).toHaveCount(0);
 
+  // 정해진 한마디가 두 사람 모두에게 뜬다.
+  await first.page.getByRole('button', { name: '상대에게 한마디' }).click();
+  await shot('talk');
+  await first.page.getByRole('button', { name: '정말 잡을 거야?' }).click();
+  await expect(second.page.locator('.strip.them .bubble')).toHaveText('정말 잡을 거야?');
+  await expect(first.page.locator('.strip.me .bubble')).toBeVisible();
+  await expect(first.page.getByRole('heading', { name: '내 차례' })).toBeVisible();
+  await shot('bubble', second);
+
   await move(first, 25, 24);
   await move(second, 28, 22);
 
@@ -69,6 +78,8 @@ test('창 2개로 배치부터 탈출, 다시 보기, 재대결까지. 중간에
 
   await expect(first.page.getByText('이겼어요!')).toBeVisible();
   await expect(second.page.getByText('졌어요')).toBeVisible();
+  await expect(first.page.getByText('내 추리 1개 중 1개 적중')).toBeVisible();
+  await expect(second.page.getByText('내 추리')).toHaveCount(0);
   // 모든 정체 공개
   await expect(second.page.locator('.piece use[href="#ghost-hidden"]')).toHaveCount(0);
   await first.page.waitForTimeout(700);

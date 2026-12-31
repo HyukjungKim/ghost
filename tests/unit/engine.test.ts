@@ -226,6 +226,28 @@ describe('비밀', () => {
   });
 });
 
+describe('추리 적중', () => {
+  it('잡은 유령과 남은 유령의 쪽지를 끝난 뒤에 나에게만 센다', () => {
+    const game = board([[0, G, 20], [0, B, 30], [1, B, 14], [1, B, 2], [1, G, 13], [1, G, 3]]);
+    const mark = (cell: number, m: 'good' | 'bad' | 'unsure') => act(game, 0, { t: 'mark', round: 1, id: at(game, cell).id, mark: m }, random);
+    mark(14, 'bad'); // 맞음, 잡힌다
+    mark(13, 'bad'); // 틀림, 잡힌다
+    mark(3, 'good'); // 맞음, 남는다
+    mark(2, 'unsure'); // 세지 않는다
+    go(game, 20, 14);
+    expect(viewFor(game, 0).over).toBeNull();
+    go(game, 2, 1);
+    go(game, 14, 13);
+    go(game, 3, 2);
+    at(game, 30).cell = 7;
+    at(game, 2).cell = 8;
+    go(game, 7, 8);
+    expect(game.phase).toBe('over');
+    expect(viewFor(game, 0).over!.guess).toEqual({ right: 2, total: 3 });
+    expect(viewFor(game, 1).over!.guess).toEqual({ right: 0, total: 0 });
+  });
+});
+
 describe('화면 방향과 이름', () => {
   it('두 사람 모두 자기 유령이 아래 두 줄에 보인다', () => {
     const game = start();

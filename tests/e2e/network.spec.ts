@@ -120,6 +120,7 @@ test('엉뚱하거나 남의 유령을 노린 요청은 아무것도 바꾸거�
   const before = JSON.stringify(p.game());
   const heard = q.messages;
   for (const junk of ['{', 'null', '[]', '"x"', { t: 'view' }, { t: 'move' }, { t: 'escape', round, turn, id: theirs.id }, { t: 'move', round, turn, id: theirs.id, to: 13 }, { t: 'place', round, kinds: p.kinds }, { t: 'rematch', round }, { t: 'mark', round, id: theirs.id, mark: '<b>' }, 'x'.repeat(5000)]) p.raw(junk);
+  for (const line of [-1, 99, 1.5, '<b>', null]) p.raw({ t: 'say', line });
   p.act({ t: 'mark', round, id: theirs.id, mark: 'unsure' });
   await p.until(() => p.game().marks[theirs.id] === 'unsure');
   expect(JSON.stringify({ ...p.game(), marks: {} })).toBe(before);

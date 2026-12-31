@@ -30,6 +30,8 @@ export interface OverView {
   /** 다시 보기: 유령마다 시작한 칸, 그리고 모든 이동 */
   starts: Record<number, number>;
   moves: MoveView[];
+  /** 나만 보는 추리 결과. '모르겠음'은 세지 않는다. */
+  guess: { right: number; total: number };
   rematch: { me: boolean; them: boolean };
 }
 
@@ -70,11 +72,11 @@ export type Action =
   | { t: 'mark'; round: number; id: number; mark: Mark | null }
   | { t: 'rematch'; round: number };
 
-export type ClientMessage = { t: 'join'; token?: string } | { t: 'leave' } | Action;
+export type ClientMessage = { t: 'join'; token?: string } | { t: 'leave' } | { t: 'say'; line: number } | Action;
 
 export type RefuseReason = 'missing' | 'full';
 
-export type ServerMessage = { t: 'joined'; token: string } | { t: 'view'; view: RoomView } | { t: 'refused'; reason: RefuseReason };
+export type ServerMessage = { t: 'joined'; token: string } | { t: 'view'; view: RoomView } | { t: 'say'; line: number; mine: boolean } | { t: 'refused'; reason: RefuseReason };
 
 export const PING = 'ping';
 export const PONG = 'pong';

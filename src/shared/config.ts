@@ -19,6 +19,11 @@ export const NETWORK = {
   roomIdleMs: 14 * 24 * 3600_000,
 };
 
+/** 상대에게 보내는 한마디. 정해진 말만 오간다. */
+export const LINES = ['정말 잡을 거야?', '착한 유령이야!', '나쁜 유령인데?', '앗, 들켰나?', '후후, 글쎄?', '좋은 수네!'];
+/** 말을 쏟아붓지 못하게 두는 간격 */
+export const SAY_GAP_MS = 1_500;
+
 /** 이름은 모두 세 글자 이상이다. */
 export const NAMES = {
   game: '착한 유령, 나쁜 유령',

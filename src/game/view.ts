@@ -1,5 +1,5 @@
 import type { GameView, GhostView, MoveView, Seat } from '../shared/protocol';
-import { orient, other, turnOf, type Game, type Ghost, type Move } from './engine';
+import { guessOf, orient, other, turnOf, type Game, type Ghost, type Move } from './engine';
 
 /** 그 자리에 앉은 사람이 알아도 되는 것만 골라 담는다. 서버가 보내는 게임 정보는 모두 여기를 거친다. */
 export function viewFor(game: Game, seat: Seat): GameView {
@@ -38,6 +38,7 @@ export function viewFor(game: Game, seat: Seat): GameView {
           reason: game.reason!,
           starts: Object.fromEntries(game.ghosts.map((g) => [g.id, orient(seat, g.start)])),
           moves: game.moves.map(moveView),
+          guess: guessOf(game, seat),
           rematch: { me: game.rematch[seat], them: game.rematch[them] },
         }
       : null,

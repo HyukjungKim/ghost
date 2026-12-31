@@ -3,7 +3,7 @@ import '@fontsource/gowun-dodum/latin-400.css';
 import '@fontsource/yeon-sung/korean-400.css';
 import '@fontsource/yeon-sung/latin-400.css';
 import './style.css';
-import { EACH, EXITS, NAMES, QUIET_LIMIT, SIZE, START_CELLS, isNext } from '../shared/config';
+import { EACH, EXITS, LINES, NAMES, QUIET_LIMIT, SIZE, START_CELLS, isNext } from '../shared/config';
 import type { Action, GameView, GhostView, Kind, Mark, Reason, RefuseReason, RoomView, ServerMessage } from '../shared/protocol';
 import { room as bedroom } from './art/floor';
 import { ghost, ghostDefs, type Look } from './art/ghosts';
@@ -27,6 +27,8 @@ let screen = '';
 let board: Board | null = null;
 let selected: number | null = null;
 let noting: number | null = null;
+/** 한마디를 고르는 중인지 */
+let talking = false;
 /** 보내고 아직 답을 받지 못한 행동이 있는지 */
 let busy = false;
 
@@ -72,10 +74,11 @@ function rules(): void {
   <ul class="rules">
     <li>${ghost('good')}<p><b>${NAMES.good}</b>은 착한 유령이에요. 상대 쪽 양 끝 모서리의 달빛 문에 도착해 <b>다음 내 차례까지 버티면</b> 탈출할 수 있어요.</p></li>
     <li>${ghost('bad')}<p><b>${NAMES.bad}</b>는 나쁜 유령이에요. 탈출은 못 하지만, 상대가 넷을 모두 잡으면 내가 이겨요. 착한 척 속여 보세요.</p></li>
-    <li>${ghost('hidden')}<p>상대 유령은 모두 <b>${NAMES.hidden}</b>으로 보여요. 잡아야 정체가 드러나요. 누르면 나만 보는 의심 쪽지를 붙일 수 있어요.</p></li>
+    <li>${ghost('hidden')}<p>상대 유령은 모두 <b>${NAMES.hidden}</b>으로 보여요. 잡아야 정체가 드러나요. 누르면 나만 보는 의심 쪽지를 붙일 수 있고, 끝나면 추리가 몇 개나 맞았는지 알려 줘요.</p></li>
   </ul>
   <h3>차례마다</h3><p>내 유령 하나를 상하좌우로 한 칸 옮겨요. 상대 유령이 있는 칸으로 가면 잡아요.</p>
   <h3>이기는 방법</h3><ol><li>${NAMES.good} 하나가 탈출하기</li><li>상대의 ${NAMES.good} 넷을 모두 잡기</li><li>내 ${NAMES.bad} 넷이 모두 잡히기</li></ol>
+  <h3>한마디 건네기</h3><p>아래쪽 내 액자를 누르면 상대에게 말을 걸 수 있어요. 참말이든 거짓말이든 마음대로예요.</p>
   <p class="soft">양쪽 합쳐 ${QUIET_LIMIT}수 동안 아무도 잡히지 않으면 비겨요. 제한 시간은 없어요.</p>
   <button type="button" class="primary" data-close>알겠어요</button>`);
 }
@@ -244,7 +247,7 @@ const bar = (middle: string) =>
 
 const strip = (mine: boolean) => {
   const seat = mine === (view!.seat === 0) ? 0 : 1;
-  return `<section class="strip ${mine ? 'me' : 'them'}">${portrait(seat)}<div class="who"><b>${NAMES.seats[seat]}</b><span data-${mine ? 'me' : 'them'}></span></div>
+  return `<section class="strip ${mine ? 'me' : 'them'}">${mine ? `<button type="button" class="quiet talk" data-talk aria-label="상대에게 한마디">${portrait(seat)}<svg viewBox="0 0 30 26" aria-hidden="true"><path d="M4 2H26C28 2 29 3 29 5V16C29 18 28 19 26 19H14L7 25V19H4C2 19 1 18 1 16V5C1 3 2 2 4 2Z" fill="#fff3d2" stroke="#3a2010" stroke-width="2" stroke-linejoin="round"/><path d="M9 11h.01M15 11h.01M21 11h.01" stroke="#3a2010" stroke-width="3.6" stroke-linecap="round"/></svg></button>` : portrait(seat)}<div class="who"><b>${NAMES.seats[seat]}</b><span data-${mine ? 'me' : 'them'}></span></div>
   <div class="shelf"><span>${mine ? '내가' : '상대가'} 잡은 유령</span><div data-shelf="${mine ? 'me' : 'them'}"></div></div></section>`;
 };
 
@@ -275,6 +278,7 @@ function table(game: GameView): void {
   if (screen !== `table:${game.round}`) {
     screen = `table:${game.round}`;
     selected = noting = null;
+    talking = false;
     stopReplay();
     app.className = 'inside table';
     app.innerHTML = `${hall()}${bar('')}<main>${strip(false)}<div class="board"></div>${strip(true)}<section class="panel" data-panel aria-live="polite"></section></main>`;
@@ -311,7 +315,25 @@ function setPanel(key: string, html: string): void {
   panel.innerHTML = html;
 }
 
+function drawTalk(): void {
+  setPanel('talk', `<div class="lines">${LINES.map((line, i) => `<button type="button" data-line="${i}">${line}</button>`).join('')}</div>`);
+}
+
+/** 액자 옆에 말풍선을 잠깐 띄운다. */
+function bubble(mine: boolean, line: number): void {
+  const strip = $(mine ? '.strip.me' : '.strip.them');
+  if (!strip) return;
+  $('.bubble', strip)?.remove();
+  const el = document.createElement('p');
+  el.className = 'bubble';
+  el.setAttribute('role', 'status');
+  el.textContent = LINES[line];
+  strip.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
 function drawPanel(game: GameView): void {
+  if (talking) return drawTalk();
   const noted = game.ghosts.find((g) => g.id === noting);
   if (noted) {
     const now = game.marks[noted.id];
@@ -334,6 +356,10 @@ function drawPanel(game: GameView): void {
 function tapBoard(cell: number): void {
   $('.reveal')?.remove();
   const game = view?.game;
+  if (talking) {
+    talking = false;
+    if (game?.phase === 'over') drawFinale(game);
+  }
   if (!game || game.phase !== 'play') return;
   const there = cellOf(game, cell);
   if (selected !== null && targetsOf(game, selected).includes(cell)) {
@@ -420,13 +446,14 @@ function finale(game: GameView): void {
 }
 
 function drawFinale(game: GameView): void {
-  const { rematch, moves, result, reason } = game.over!;
+  const { rematch, moves, result, reason, guess } = game.over!;
   const { step } = replay!;
   $('[data-middle]')!.innerHTML = `<span>다시 보기 <b data-step>${step}</b> / ${moves.length}수</span>`;
+  if (talking) return drawTalk();
   const them = josa(theirName(), '이', '가');
   const again = rematch.me ? `<button type="button" class="primary" disabled>대답 기다리는 중</button>` : `<button type="button" class="primary${rematch.them ? ' glow' : ''}" data-rematch>한 판 더 하기</button>`;
   const running = step < moves.length;
-  setPanel(`over:${view!.online.them}:${rematch.me}:${rematch.them}:${running}`, `<h2 class="${result}">${HEAD[result]}</h2><p>${rematch.them && !rematch.me ? `${them} 한 판 더 하자고 해요. 이번엔 ${game.iAmFirst ? '상대가' : '내가'} 먼저예요` : !view!.online.them && rematch.me ? `상대가 자리를 비웠어요. 돌아오면 이어져요` : why(reason, result === 'win')}</p>
+  setPanel(`over:${view!.online.them}:${rematch.me}:${rematch.them}:${running}`, `<h2 class="${result}">${HEAD[result]}${guess.total ? `<small>내 추리 ${guess.total}개 중 ${guess.right}개 적중</small>` : ''}</h2><p>${rematch.them && !rematch.me ? `${them} 한 판 더 하자고 해요. 이번엔 ${game.iAmFirst ? '상대가' : '내가'} 먼저예요` : !view!.online.them && rematch.me ? `상대가 자리를 비웠어요. 돌아오면 이어져요` : why(reason, result === 'win')}</p>
   <div class="actions"><button type="button" data-replay="${running ? 'skip' : 'again'}">${running ? '건너뛰기' : '다시 보기'}</button>${again}</div>`);
 }
 
@@ -490,11 +517,18 @@ function receive(message: ServerMessage): void {
     if (lastRoom() === entered) forgetLast();
     return home(REFUSED[message.reason]);
   }
+  if (message.t === 'say') {
+    bubble(message.mine, message.line);
+    if (!message.mine) sound('tap');
+    return;
+  }
   if (message.t !== 'view') return;
   const before = view?.game;
   view = message.view;
   busy = false;
   const { game } = view;
+  // 내 차례가 오거나 판이 끝나면 고르던 말을 접고 그 소식부터 보여 준다.
+  if (game?.turn !== before?.turn || game?.phase !== before?.phase) talking = false;
   if (!game) {
     if (screen !== 'lobby') {
       screen = 'lobby';
@@ -568,7 +602,17 @@ document.addEventListener('click', (e) => {
   else if ('here' in data) enter(currentRoom()!);
   else if (!game) return;
   else if (data.spot) tapSpot(Number(data.spot));
-  else if ('random' in data) {
+  else if ('talk' in data || data.line) {
+    if (data.line && !link?.send({ t: 'say', line: Number(data.line) })) toast('다시 연결하고 있어요. 잠시만 기다려 주세요');
+    else if (data.line && !view!.online.them) toast('상대가 자리를 비워 듣지 못했어요');
+    talking = 'talk' in data && !talking;
+    selected = noting = null;
+    if (game.phase === 'over') drawFinale(game);
+    else {
+      drawBoard(game);
+      drawPanel(game);
+    }
+  } else if ('random' in data) {
     draft = shuffled();
     picked = null;
     drawSetup(game);

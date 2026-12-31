@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { act, newGame, other, type Game } from '../game/engine';
 import { viewFor } from '../game/view';
-import { NETWORK } from '../shared/config';
+import { LINES, NETWORK, SAY_GAP_MS } from '../shared/config';
 import { CLOSE_REFUSED, CLOSE_REPLACED, PING, PONG, type ClientMessage, type RefuseReason, type Seat, type ServerMessage } from '../shared/protocol';
 import { random, type Env } from './index';
 
@@ -24,6 +24,7 @@ interface Tag {
 // 방 하나 = 객체 하나. 전체 상태는 여기에만 있고, 각 자리에는 viewFor가 골라 준 것만 보낸다.
 export class Room extends DurableObject<Env> {
   private saved: Saved | null = null;
+  private saidAt = [0, 0];
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -64,6 +65,8 @@ export class Room extends DurableObject<Env> {
     if (seat === null || !this.saved) return;
     this.tag(ws, this.tagOf(ws).token);
     if (message.t === 'leave') return this.leave(ws);
+
+    if (message.t === 'say') return this.say(seat, message.line);
 
     const { game } = this.saved;
     if (!game) return;
@@ -140,6 +143,17 @@ export class Room extends DurableObject<Env> {
     await this.save();
     this.send(ws, { t: 'joined', token: mine });
     this.tellAll();
+  }
+
+  /** 한마디는 저장하지 않고 두 사람에게 바로 전하기만 한다. */
+  private say(seat: Seat, line: unknown): void {
+    if (!this.saved!.game || !Number.isInteger(line) || !LINES[line as number]) return;
+    if (Date.now() - this.saidAt[seat] < SAY_GAP_MS) return;
+    this.saidAt[seat] = Date.now();
+    for (const ws of this.ctx.getWebSockets()) {
+      const to = this.seatOf(ws);
+      if (to !== null) this.send(ws, { t: 'say', line: line as number, mine: to === seat });
+    }
   }
 
   /** 상대가 오기 전에 나가면 방을 지우고, 그 뒤에는 돌아올 수 있게 자리를 남겨 둔다. */
