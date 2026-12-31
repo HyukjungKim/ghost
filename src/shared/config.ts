@@ -24,6 +24,9 @@ export const LINES = ['정말 잡을 거야?', '착한 유령이야!', '나쁜 �
 /** 말을 쏟아붓지 못하게 두는 간격 */
 export const SAY_GAP_MS = 1_500;
 
+/** 혼자 할 때 상대가 생각하는 척하는 시간. 잡힌 유령을 보여 주는 동안에는 더 기다린다. */
+export const THINK_MS = { quick: 900, extra: 900, afterCatch: 2_600 };
+
 /** 이름은 모두 세 글자 이상이다. */
 export const NAMES = {
   game: '착한 유령, 나쁜 유령',

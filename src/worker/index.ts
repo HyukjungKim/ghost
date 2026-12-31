@@ -16,10 +16,10 @@ export function random(n: number): number {
   }
 }
 
-async function createRoom(env: Env): Promise<Response> {
+async function createRoom(env: Env, solo: boolean): Promise<Response> {
   for (let i = 0; i < 20; i++) {
     const code = String(100000 + random(900000));
-    const token = await env.ROOMS.getByName(code).create(code);
+    const token = await env.ROOMS.getByName(code).create(code, solo);
     if (token) return Response.json({ code, token });
   }
   return new Response('no free room', { status: 503 });
@@ -28,7 +28,7 @@ async function createRoom(env: Env): Promise<Response> {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/rooms' && request.method === 'POST') return createRoom(env);
+    if (url.pathname === '/api/rooms' && request.method === 'POST') return createRoom(env, url.searchParams.has('solo'));
     const socket = url.pathname.match(/^\/api\/rooms\/([1-9]\d{5})\/ws$/);
     if (socket) {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });

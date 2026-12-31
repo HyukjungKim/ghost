@@ -58,6 +58,8 @@ export interface GameView {
 export interface RoomView {
   code: string;
   seat: Seat;
+  /** 상대가 컴퓨터인지 */
+  solo: boolean;
   online: { me: boolean; them: boolean };
   /** 상대가 들어오기 전에는 없다 */
   game: GameView | null;

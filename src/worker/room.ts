@@ -1,14 +1,20 @@
 import { DurableObject } from 'cloudflare:workers';
 import { act, newGame, other, type Game } from '../game/engine';
-import { viewFor } from '../game/view';
-import { LINES, NETWORK, SAY_GAP_MS } from '../shared/config';
-import { CLOSE_REFUSED, CLOSE_REPLACED, PING, PONG, type ClientMessage, type RefuseReason, type Seat, type ServerMessage } from '../shared/protocol';
+import { answer, chatter, hide, think } from '../game/bot';
+import { movesFor, viewFor } from '../game/view';
+import { LINES, NETWORK, SAY_GAP_MS, THINK_MS } from '../shared/config';
+import { CLOSE_REFUSED, CLOSE_REPLACED, PING, PONG, type Action, type ClientMessage, type RefuseReason, type Seat, type ServerMessage } from '../shared/protocol';
 import { random, type Env } from './index';
+
+/** 혼자 할 때 컴퓨터가 앉는 자리 */
+const BOT: Seat = 1;
 
 interface Saved {
   code: string;
   /** 자리마다 하나씩. 이 토큰을 가진 브라우저만 그 자리로 돌아온다. */
   tokens: string[];
+  /** 두 번째 자리를 컴퓨터가 맡는지 */
+  solo?: boolean;
   game: Game | null;
   wins: [number, number];
   draws: number;
@@ -25,6 +31,7 @@ interface Tag {
 export class Room extends DurableObject<Env> {
   private saved: Saved | null = null;
   private saidAt = [0, 0];
+  private thinking: ReturnType<typeof setTimeout> | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -35,10 +42,16 @@ export class Room extends DurableObject<Env> {
   }
 
   /** 비어 있는 번호면 방을 만들고 첫 번째 자리의 토큰을 돌려준다. */
-  async create(code: string): Promise<string | null> {
+  async create(code: string, solo: boolean): Promise<string | null> {
     if (this.saved) return null;
     const token = crypto.randomUUID();
     this.saved = { code, tokens: [token], game: null, wins: [0, 0], draws: 0, touchedAt: Date.now() };
+    if (solo) {
+      this.saved.solo = true;
+      // 아무에게도 알려 주지 않는 토큰이라 다른 사람이 이 자리에 앉을 수 없다.
+      this.saved.tokens.push(crypto.randomUUID());
+      this.deal(1, random(2) as Seat);
+    }
     await this.save();
     return token;
   }
@@ -77,13 +90,47 @@ export class Room extends DurableObject<Env> {
       // 메모했다는 사실도 상대에게는 알리지 않는다.
       return this.tell(ws);
     }
-    if (game.phase === 'over' && message.t !== 'rematch') {
-      if (game.winner === null) this.saved.draws++;
-      else this.saved.wins[game.winner]++;
+    await this.settle(game, message);
+  }
+
+  /** 방금 반영한 행동의 결과를 저장하고 모두에게 알린다. */
+  private async settle(game: Game, action: Action): Promise<void> {
+    if (game.phase === 'over' && action.t !== 'rematch') {
+      if (game.winner === null) this.saved!.draws++;
+      else this.saved!.wins[game.winner]++;
     }
-    if (game.rematch[0] && game.rematch[1]) this.saved.game = newGame(game.round + 1, other(game.first));
+    if (game.rematch[0] && (this.saved!.solo || game.rematch[1])) this.deal(game.round + 1, other(game.first));
     await this.save();
     this.tellAll();
+    this.wakeBot();
+  }
+
+  /** 새 판을 편다. 컴퓨터는 바로 유령을 숨겨 둔다. */
+  private deal(round: number, first: Seat): void {
+    this.saved!.game = newGame(round, first);
+    if (this.saved!.solo) act(this.saved!.game, BOT, { t: 'place', round, kinds: hide(random) }, random);
+  }
+
+  /** 컴퓨터의 차례면 잠시 뒤 두게 한다. 기다리는 동안 객체는 잠들지 않는다. */
+  private wakeBot(): void {
+    const game = this.saved?.game;
+    if (this.thinking !== null || !this.saved?.solo || !game || !viewFor(game, BOT).myTurn) return;
+    const wait = game.moves.at(-1)?.captured !== undefined ? THINK_MS.afterCatch : THINK_MS.quick + random(THINK_MS.extra);
+    this.thinking = setTimeout(() => {
+      this.thinking = null;
+      this.ctx.waitUntil(this.botTurn());
+    }, wait);
+  }
+
+  private async botTurn(): Promise<void> {
+    const game = this.saved?.game;
+    if (!game || !viewFor(game, BOT).myTurn) return;
+    // 사람과 똑같이 가려진 화면만 보고 고른다.
+    const action = think(viewFor(game, BOT), movesFor(game, BOT), random);
+    if (!act(game, BOT, action, random)) return;
+    await this.settle(game, action);
+    const line = chatter(viewFor(game, BOT), random);
+    if (line !== null) this.say(BOT, line);
   }
 
   async webSocketClose(ws: WebSocket): Promise<void> {
@@ -105,6 +152,7 @@ export class Room extends DurableObject<Env> {
       ws.close(4000, 'silent');
     }
     if (dead.length) this.tellAll();
+    this.wakeBot();
     await this.arm();
   }
 
@@ -116,6 +164,8 @@ export class Room extends DurableObject<Env> {
 
   private async erase(): Promise<void> {
     for (const ws of this.ctx.getWebSockets()) this.refuse(ws, 'missing');
+    if (this.thinking !== null) clearTimeout(this.thinking);
+    this.thinking = null;
     this.saved = null;
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
@@ -131,7 +181,7 @@ export class Room extends DurableObject<Env> {
       if (tokens.length >= 2) return this.refuse(ws, 'full');
       mine = crypto.randomUUID();
       tokens.push(mine);
-      this.saved.game = newGame(1, random(2) as Seat);
+      this.deal(1, random(2) as Seat);
     }
     for (const old of this.ctx.getWebSockets()) {
       if (old !== ws && this.tagOf(old).token === mine) {
@@ -143,6 +193,7 @@ export class Room extends DurableObject<Env> {
     await this.save();
     this.send(ws, { t: 'joined', token: mine });
     this.tellAll();
+    this.wakeBot();
   }
 
   /** 한마디는 저장하지 않고 두 사람에게 바로 전하기만 한다. */
@@ -154,6 +205,7 @@ export class Room extends DurableObject<Env> {
       const to = this.seatOf(ws);
       if (to !== null) this.send(ws, { t: 'say', line: line as number, mine: to === seat });
     }
+    if (this.saved!.solo && seat !== BOT && random(2)) setTimeout(() => this.saved && this.say(BOT, answer(random)), 1_300);
   }
 
   /** 상대가 오기 전에 나가면 방을 지우고, 그 뒤에는 돌아올 수 있게 자리를 남겨 둔다. */
@@ -189,6 +241,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private online(seat: Seat): boolean {
+    if (this.saved?.solo && seat === BOT) return true;
     return this.ctx.getWebSockets().some((ws) => this.seatOf(ws) === seat && this.alive(ws));
   }
 
@@ -199,13 +252,14 @@ export class Room extends DurableObject<Env> {
   private tell(ws: WebSocket): void {
     const seat = this.seatOf(ws);
     if (seat === null) return;
-    const { code, game, wins, draws } = this.saved!;
+    const { code, solo, game, wins, draws } = this.saved!;
     const them = other(seat);
     this.send(ws, {
       t: 'view',
       view: {
         code,
         seat,
+        solo: !!solo,
         online: { me: true, them: this.online(them) },
         game: game && viewFor(game, seat),
         score: { me: wins[seat], them: wins[them], draw: draws },

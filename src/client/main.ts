@@ -11,7 +11,7 @@ import { candle, hall, portrait, speaker, tag } from './art/hall';
 import { mansion } from './art/mansion';
 import { Board, lookOf, type Piece } from './board';
 import { change, settings, sound, type Settings } from './sound';
-import { connect, currentRoom, forgetCurrent, forgetLast, lastRoom, remember, type Link, type LinkState } from './net';
+import { connect, currentRoom, forgetCurrent, forgetRoom, lastRoom, remember, soloRoom, type Link, type LinkState } from './net';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string, root: Pick<ParentNode, 'querySelector'> = document) => root.querySelector<T>(selector);
 const app = $('#app')!;
@@ -114,6 +114,7 @@ function home(message = ''): void {
     ${last && last !== invited ? `<button type="button" class="primary" data-resume>${last} 방으로 돌아가기</button>` : ''}
     ${invited || last ? '' : '<button type="button" class="primary" data-create>방 만들기</button>'}
     <form><label for="code" class="sr">방 번호</label><input id="code" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="방 번호 6자리" value="${invited}"><button type="submit"${invited ? ' class="primary"' : ''}>들어가기</button></form>
+    <button type="button" data-solo>${soloRoom() ? '혼자 하던 판 이어 하기' : '혼자 하기'}</button>
     <div class="row">${invited || last ? '<button type="button" class="quiet" data-create>새 방 만들기</button>' : ''}<button type="button" class="quiet" data-rules>놀이 방법</button></div>
   </main>`;
   $('form')!.addEventListener('submit', (e) => {
@@ -124,13 +125,13 @@ function home(message = ''): void {
   });
 }
 
-async function create(button: HTMLButtonElement): Promise<void> {
+async function create(button: HTMLButtonElement, solo = false): Promise<void> {
   button.disabled = true;
   try {
-    const response = await fetch('/api/rooms', { method: 'POST' });
+    const response = await fetch(`/api/rooms${solo ? '?solo' : ''}`, { method: 'POST' });
     if (!response.ok) throw new Error();
     const { code, token } = (await response.json()) as { code: string; token: string };
-    remember(code, token);
+    remember(code, token, solo);
     enter(code);
   } catch {
     button.disabled = false;
@@ -286,7 +287,7 @@ function table(game: GameView): void {
   }
   $('[data-me]')!.textContent = `${view!.score.me}승 ${view!.score.them}패${view!.score.draw ? ` ${view!.score.draw}무` : ''}`;
   const them = $('[data-them]')!;
-  them.textContent = view!.online.them ? '함께 있어요' : '자리를 비웠어요';
+  them.textContent = view!.solo ? '컴퓨터 상대' : view!.online.them ? '함께 있어요' : '자리를 비웠어요';
   them.classList.toggle('off', !view!.online.them);
   if (game.phase === 'over') return finale(game);
 
@@ -514,7 +515,7 @@ const REFUSED: Record<RefuseReason, string> = {
 function receive(message: ServerMessage): void {
   if (message.t === 'refused') {
     forgetCurrent();
-    if (lastRoom() === entered) forgetLast();
+    forgetRoom(entered);
     return home(REFUSED[message.reason]);
   }
   if (message.t === 'say') {
@@ -569,10 +570,12 @@ async function keepAwake(): Promise<void> {
 document.addEventListener('visibilitychange', () => void keepAwake());
 
 function leave(): void {
-  const started = !!view?.game;
+  // 끝난 혼자 하기는 이어 할 것이 없으니 다음에는 새로 시작한다.
+  const keep = !!view?.game && !(view.solo && view.game.phase === 'over');
+  const code = entered;
   link?.send({ t: 'leave' });
   forgetCurrent();
-  if (!started) forgetLast();
+  if (!keep) forgetRoom(code);
   void lock?.release();
   home();
 }
@@ -592,11 +595,22 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ('create' in data) void create(button);
+  else if ('solo' in data) {
+    const mine = soloRoom();
+    if (mine) enter(mine);
+    else void create(button, true);
+  } else if ('fresh' in data) {
+    leave();
+    forgetRoom(entered);
+    void create($<HTMLButtonElement>('[data-solo]')!, true);
+  }
   else if ('resume' in data) enter(lastRoom()!);
   else if ('rules' in data) rules();
   else if ('share' in data) void share();
   else if ('leave' in data) {
     if (!game) leave();
+    else if (view!.solo)
+      openSheet(`<h2>저택을 나갈까요?</h2><p>${game.phase === 'over' ? '다음에 새 판으로 다시 만나요.' : '하던 판은 그대로 남아 있어서 이어서 할 수 있어요.'}</p><div class="actions"><button type="button" data-exit>나가기</button><button type="button" class="primary" data-close>계속하기</button></div><button type="button" class="quiet" data-fresh>처음부터 새로 하기</button>`);
     else openSheet('<h2>저택을 나갈까요?</h2><p>자리는 그대로 남아 있어요. 같은 폰으로 다시 들어오면 이어서 할 수 있어요.</p><div class="actions"><button type="button" data-exit>나가기</button><button type="button" class="primary" data-close>계속하기</button></div>');
   } else if ('exit' in data) leave();
   else if ('here' in data) enter(currentRoom()!);
