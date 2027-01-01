@@ -2,14 +2,17 @@ import bubble from './sounds/bubble.mp3';
 import caughtBad from './sounds/caught-bad.mp3';
 import caughtGood from './sounds/caught-good.mp3';
 import chime from './sounds/chime.mp3';
+import clock from './sounds/clock.mp3';
 import close from './sounds/close.mp3';
 import creak from './sounds/creak.mp3';
 import draw from './sounds/draw.mp3';
+import fire from './sounds/fire.mp3';
 import house from './sounds/house.mp3';
 import knock from './sounds/knock.mp3';
 import lose from './sounds/lose.mp3';
 import lullaby from './sounds/lullaby.mp3';
 import night from './sounds/night.mp3';
+import page from './sounds/page.mp3';
 import prince from './sounds/prince.mp3';
 import rose from './sounds/rose.mp3';
 import begin from './sounds/start.mp3';
@@ -28,13 +31,13 @@ import windUp from './sounds/wind-up.mp3';
  * - 저택의 삐걱거림은 판과 상관없이 아무 때나 난다.
  */
 const EFFECTS = {
-  tap, step, turn, bubble, knock, close, creak, chime, win, lose, draw,
+  tap, page, step, turn, bubble, knock, close, creak, chime, win, lose, draw,
   start: begin, 'wind-up': windUp, 'caught-good': caughtGood, 'caught-bad': caughtBad,
 };
 export type Effect = keyof typeof EFFECTS;
 
 const VOLUME: Record<Effect, number> = {
-  tap: 0.3, step: 0.6, turn: 0.35, bubble: 0.4, knock: 0.7, close: 0.5, start: 0.5, creak: 0.4, chime: 0.5, win: 0.7, lose: 0.55, draw: 0.5,
+  tap: 0.3, page: 0.35, step: 0.6, turn: 0.35, bubble: 0.4, knock: 0.7, close: 0.5, start: 0.5, creak: 0.4, chime: 0.5, win: 0.7, lose: 0.55, draw: 0.5,
   'wind-up': 0.35, 'caught-good': 0.6, 'caught-bad': 0.55,
 };
 /** 배경 음악은 한 곡이 끝나면 한참 쉬었다가 다음 곡을 튼다. 제한 시간 없는 게임이라 같은 곡이 계속 돌면 지치기 때문이다. */
@@ -45,6 +48,9 @@ export type Scene = 'outside' | 'inside';
 /** 계속 이어지는 소리. 파일 앞뒤에 생기는 짧은 빈틈을 피해 period초만큼만 되풀이한다. */
 const LOOPS: { url: string; level: Record<Scene, number>; period: number }[] = [
   { url: night, level: { outside: 0.16, inside: 0.06 }, period: 24 },
+  { url: fire, level: { outside: 0, inside: 0.05 }, period: 24 },
+  // 초침이 1초에 한 번이라 정수 초로 끊어야 박자가 어긋나지 않는다.
+  { url: clock, level: { outside: 0, inside: 0.05 }, period: 16 },
 ];
 const LOOP_FROM = 0.2;
 /** 저택 안에서 가끔 멀리 들리는 삐걱거림 */
