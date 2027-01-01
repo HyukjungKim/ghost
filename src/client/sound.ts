@@ -1,17 +1,23 @@
+import bubble from './sounds/bubble.mp3';
+import caughtBad from './sounds/caught-bad.mp3';
+import caughtGood from './sounds/caught-good.mp3';
+import chime from './sounds/chime.mp3';
+import close from './sounds/close.mp3';
 import creak from './sounds/creak.mp3';
+import draw from './sounds/draw.mp3';
+import house from './sounds/house.mp3';
 import knock from './sounds/knock.mp3';
 import lose from './sounds/lose.mp3';
 import lullaby from './sounds/lullaby.mp3';
 import night from './sounds/night.mp3';
 import prince from './sounds/prince.mp3';
 import rose from './sounds/rose.mp3';
+import begin from './sounds/start.mp3';
 import step from './sounds/step.mp3';
 import tap from './sounds/tap.mp3';
 import turn from './sounds/turn.mp3';
-import caughtBad from './sounds/caught-bad.mp3';
-import caughtGood from './sounds/caught-good.mp3';
-import draw from './sounds/draw.mp3';
 import win from './sounds/win.mp3';
+import windUp from './sounds/wind-up.mp3';
 
 /**
  * 소리. 원본은 모두 위키미디어 공용에서 가져왔다(src/client/sounds/README.md).
@@ -19,16 +25,30 @@ import win from './sounds/win.mp3';
  * 두 사람이 같은 방에 앉아 있을 수 있으므로, 상대가 아직 몰라야 할 일은 소리로도 알리지 않는다.
  * - 이동 소리는 착한 유령과 나쁜 유령이 같다.
  * - 의심 쪽지를 붙이거나 탈출할 수 있게 되었을 때는 아무 소리도 내지 않는다.
+ * - 저택의 삐걱거림은 판과 상관없이 아무 때나 난다.
  */
-const EFFECTS = { tap, step, turn, knock, creak, 'caught-good': caughtGood, 'caught-bad': caughtBad, win, lose, draw };
+const EFFECTS = {
+  tap, step, turn, bubble, knock, close, creak, chime, win, lose, draw,
+  start: begin, 'wind-up': windUp, 'caught-good': caughtGood, 'caught-bad': caughtBad,
+};
 export type Effect = keyof typeof EFFECTS;
 
-const VOLUME: Record<Effect, number> = { tap: 0.3, step: 0.6, turn: 0.35, knock: 0.7, creak: 0.45, 'caught-good': 0.6, 'caught-bad': 0.6, win: 0.7, lose: 0.55, draw: 0.5 };
+const VOLUME: Record<Effect, number> = {
+  tap: 0.3, step: 0.6, turn: 0.35, bubble: 0.4, knock: 0.7, close: 0.5, start: 0.5, creak: 0.4, chime: 0.5, win: 0.7, lose: 0.55, draw: 0.5,
+  'wind-up': 0.35, 'caught-good': 0.6, 'caught-bad': 0.55,
+};
 /** 배경 음악은 한 곡이 끝나면 한참 쉬었다가 다음 곡을 튼다. 제한 시간 없는 게임이라 같은 곡이 계속 돌면 지치기 때문이다. */
 const TUNES = [rose, lullaby, prince];
-const MUSIC = { tune: 0.2, night: 0.16, firstMs: 1_500, restMs: 22_000 };
-/** 밤 소리 파일은 24초 주기로 이어진다. 파일 앞뒤에 생기는 짧은 빈틈을 피해 그 안쪽만 되풀이한다. */
-const NIGHT_LOOP = [0.2, 24.2];
+const MUSIC = { tune: 0.2, firstMs: 1_500, restMs: 22_000 };
+
+export type Scene = 'outside' | 'inside';
+/** 계속 이어지는 소리. 파일 앞뒤에 생기는 짧은 빈틈을 피해 period초만큼만 되풀이한다. */
+const LOOPS: { url: string; level: Record<Scene, number>; period: number }[] = [
+  { url: night, level: { outside: 0.16, inside: 0.06 }, period: 24 },
+];
+const LOOP_FROM = 0.2;
+/** 저택 안에서 가끔 멀리 들리는 삐걱거림 */
+const HOUSE = { volume: 0.13, minMs: 35_000, extraMs: 60_000 };
 
 const STORE = 'good-ghost-bad-ghost:sound';
 export interface Settings { music: boolean; effects: boolean }
@@ -45,6 +65,9 @@ const buffers = new Map<string, Promise<AudioBuffer | null>>();
 let playing = false;
 let next = 0;
 let rest = 0;
+let scene: Scene = 'outside';
+let tuneOut: GainNode;
+const loopOuts = new Map<string, GainNode>();
 
 function load(url: string): Promise<AudioBuffer | null> {
   let buffer = buffers.get(url);
@@ -78,7 +101,34 @@ async function tune(): Promise<void> {
   const buffer = await load(TUNES[next++ % TUNES.length]);
   const again = () => (rest = window.setTimeout(() => void tune(), MUSIC.restMs));
   if (!buffer) return void again();
-  start(buffer, MUSIC.tune, musicOut).onended = again;
+  start(buffer, MUSIC.tune, tuneOut).onended = again;
+}
+
+/** 지금 장면의 소리만 들리게 서서히 바꾼다. */
+function blend(): void {
+  for (const loop of LOOPS) loopOuts.get(loop.url)?.gain.setTargetAtTime(loop.level[scene], context!.currentTime, 0.8);
+}
+
+export function enterScene(name: Scene): void {
+  scene = name;
+  if (context) blend();
+}
+
+function houseNoise(): void {
+  setTimeout(async () => {
+    if (scene === 'inside' && context!.state === 'running') {
+      const buffer = await load(house);
+      if (buffer) start(buffer, HOUSE.volume, musicOut, false, 0.8 + Math.random() * 0.3);
+    }
+    houseNoise();
+  }, HOUSE.minMs + Math.random() * HOUSE.extraMs);
+}
+
+/** 결말이 잘 들리게 음악만 잠시 줄인다. */
+function duck(): void {
+  const { gain } = tuneOut;
+  gain.setTargetAtTime(0.12, context!.currentTime, 0.25);
+  gain.setTargetAtTime(1, context!.currentTime + 6, 1.2);
 }
 
 function music(): void {
@@ -86,11 +136,19 @@ function music(): void {
   musicOut.gain.setTargetAtTime(settings.music ? 1 : 0, context.currentTime, 0.3);
   if (playing || !settings.music) return;
   playing = true;
-  void load(night).then((buffer) => {
-    if (!buffer) return;
-    const source = start(buffer, MUSIC.night, musicOut, true);
-    [source.loopStart, source.loopEnd] = NIGHT_LOOP;
-  });
+  for (const { url, period } of LOOPS)
+    void load(url).then((buffer) => {
+      if (!buffer) return;
+      const out = context!.createGain();
+      out.gain.value = 0;
+      out.connect(musicOut);
+      loopOuts.set(url, out);
+      const source = start(buffer, 1, out, true);
+      source.loopStart = LOOP_FROM;
+      source.loopEnd = LOOP_FROM + period;
+      blend();
+    });
+  houseNoise();
   clearTimeout(rest);
   rest = window.setTimeout(() => void tune(), MUSIC.firstMs);
 }
@@ -103,6 +161,8 @@ function wake(): void {
     musicOut = context.createGain();
     musicOut.gain.value = 0;
     musicOut.connect(context.destination);
+    tuneOut = context.createGain();
+    tuneOut.connect(musicOut);
     for (const url of Object.values(EFFECTS)) void load(url);
   }
   if (context.state !== 'running' && !document.hidden) void context.resume().catch(() => undefined);
@@ -124,6 +184,7 @@ export function sound(name: Effect, { wait = 0, soft = 1 } = {}): void {
     const buffer = await load(EFFECTS[name]);
     // 늦게 받은 소리는 때를 놓쳤으니 내지 않는다.
     if (!buffer || context!.state !== 'running' || performance.now() - asked > 600) return;
+    if (name === 'win' || name === 'lose' || name === 'draw') duck();
     const rate = name === 'step' ? 0.94 + Math.random() * 0.12 : 1;
     start(buffer, VOLUME[name] * soft, context!.destination, false, rate);
   }, wait);

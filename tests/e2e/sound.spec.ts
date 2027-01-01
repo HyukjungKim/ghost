@@ -47,8 +47,8 @@ test('소리 설정은 새로고침해도 남고, 실제로 모든 소리 파일
   await expect(p.page.getByRole('switch', { name: '배경 음악' })).toHaveAttribute('aria-checked', 'false');
   await expect(p.page.getByRole('switch', { name: '효과음' })).toHaveAttribute('aria-checked', 'true');
   await p.page.getByRole('switch', { name: '배경 음악' }).click();
-  // 효과음 10개와 밤 소리, 첫 곡
-  await expect.poll(() => files.size).toBe(12);
+  // 효과음 15개, 밤 소리, 첫 곡
+  await expect.poll(() => files.size).toBe(17);
   const lengths = await p.page.evaluate(async (urls) => {
     const context = new AudioContext();
     return Promise.all(urls.map(async (url) => (await context.decodeAudioData(await (await fetch(url)).arrayBuffer())).duration));

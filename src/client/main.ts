@@ -10,7 +10,7 @@ import { ghost, ghostDefs, type Look } from './art/ghosts';
 import { candle, hall, portrait, speaker, tag } from './art/hall';
 import { mansion } from './art/mansion';
 import { Board, lookOf, type Piece } from './board';
-import { change, settings, sound, type Settings } from './sound';
+import { change, enterScene, settings, sound, type Settings } from './sound';
 import { connect, currentRoom, forgetCurrent, forgetRoom, lastRoom, remember, soloRoom, type Link, type LinkState } from './net';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string, root: Pick<ParentNode, 'querySelector'> = document) => root.querySelector<T>(selector);
@@ -87,8 +87,8 @@ const speakerButton = () => `<button type="button" class="quiet speaker" data-so
 
 function soundSheet(): void {
   const toggle = (key: keyof Settings, label: string) => `<button type="button" role="switch" aria-checked="${settings[key]}" data-toggle="${key}"><span>${label}</span><i></i></button>`;
-  openSheet(`<h2>소리</h2><div class="toggles">${toggle('music', '배경 음악과 밤 소리')}${toggle('effects', '효과음')}</div>
-  <p class="soft">소리는 모두 위키미디어 공용의 저작권 없는 녹음이에요. 오르골 자장가 두 곡, 옛 폴리폰 오르골, 낡은 문, 시골 밤 소리를 다듬어 썼어요. 녹음: stephan, leonmire, hc</p>
+  openSheet(`<h2>소리</h2><div class="toggles">${toggle('music', '배경 음악과 저택 소리')}${toggle('effects', '효과음')}</div>
+  <p class="soft">소리는 모두 위키미디어 공용의 저작권 없는 녹음이에요. 오르골 자장가 두 곡, 옛 폴리폰 오르골, 괘종시계, 낡은 문, 시골 밤 소리를 다듬어 썼어요. 녹음: stephan, Wikipit, gregoryweir, leonmire, hc</p>
   <button type="button" class="primary" data-close>닫기</button>`);
 }
 
@@ -100,6 +100,7 @@ function home(message = ''): void {
   view = null;
   board = null;
   screen = 'home';
+  enterScene('outside');
   notice.hidden = true;
   closeSheet();
   stopReplay();
@@ -145,6 +146,7 @@ function enter(code: string): void {
   link?.close();
   view = null;
   screen = 'enter';
+  enterScene('outside');
   history.replaceState(null, '', '/');
   app.className = 'outside waiting';
   app.innerHTML = `<header>${speakerButton()}</header>${mansion()}<main><h2>저택 문을 두드리는 중</h2><button type="button" class="quiet" data-leave>그만두기</button></main>`;
@@ -439,8 +441,11 @@ function finale(game: GameView): void {
     const kind = reason === 'baited' ? 'bad' : 'good';
     const caught = reason === 'hunted' || reason === 'baited';
     spotlight(`ending ${result}`, caught ? (mine ? `caught-${kind}` : `their-caught-${kind}`) : lookOf({ mine, kind }), why(reason, result === 'win'));
-    sound(result, { wait: reason === 'escape' ? 500 : 200 });
-    if (reason === 'escape') sound('creak');
+    sound(result, { wait: reason === 'escape' ? 1100 : 500 });
+    if (reason === 'escape') {
+      sound('creak');
+      sound('chime', { wait: 250 });
+    }
     replay.timer = window.setTimeout(() => play(game), 4600);
   }
   drawFinale(game);
@@ -520,7 +525,7 @@ function receive(message: ServerMessage): void {
   }
   if (message.t === 'say') {
     bubble(message.mine, message.line);
-    if (!message.mine) sound('tap');
+    if (!message.mine) sound('bubble');
     return;
   }
   if (message.t !== 'view') return;
@@ -538,11 +543,19 @@ function receive(message: ServerMessage): void {
   } else if (game.phase === 'setup') {
     delete app.dataset.result;
     // 상대가 저택 문을 두드리며 들어온다.
+    enterScene('inside');
     if (before === null) sound('knock');
+    // 새 판마다 오르골 태엽을 감는다.
+    else if (before?.round !== game.round) sound('wind-up', { wait: 300 });
     setup(game);
   } else {
     if (before?.phase === 'setup' && before.round === game.round) toast(game.iAmFirst ? '내가 먼저 움직여요' : `${josa(theirName(), '이', '가')} 먼저 움직여요`);
-    if (before?.phase === 'setup' && before.round === game.round) sound('creak');
+    enterScene('inside');
+    // 괘종시계가 한 번 울리고 문이 열리며 대결이 시작된다.
+    if (before?.phase === 'setup' && before.round === game.round) {
+      sound('start');
+      sound('creak', { wait: 900 });
+    }
     table(game);
     if (game.phase === 'play' && before?.round === game.round && game.turn > before.turn) {
       sound('step', { wait: 120 });
@@ -586,7 +599,7 @@ document.addEventListener('click', (e) => {
   const data = button.dataset;
   const game = view?.game;
   // 판과 쪽지는 소리 없이 누른다. 무엇을 눌렀는지 상대가 귀로 알 수 없게 한다.
-  if (!data.cell && !data.spot && data.mark === undefined) sound('tap');
+  if (!data.cell && !data.spot && data.mark === undefined) sound('exit' in data ? 'close' : 'tap');
   if ('sound' in data) return soundSheet();
   if (data.toggle) {
     change(data.toggle as keyof Settings);
