@@ -17,6 +17,7 @@ import prince from './sounds/prince.mp3';
 import rose from './sounds/rose.mp3';
 import begin from './sounds/start.mp3';
 import step from './sounds/step.mp3';
+import stille from './sounds/stille.mp3';
 import tap from './sounds/tap.mp3';
 import turn from './sounds/turn.mp3';
 import win from './sounds/win.mp3';
@@ -37,11 +38,11 @@ const EFFECTS = {
 export type Effect = keyof typeof EFFECTS;
 
 const VOLUME: Record<Effect, number> = {
-  tap: 0.3, page: 0.35, step: 0.6, turn: 0.35, bubble: 0.4, knock: 0.7, close: 0.5, start: 0.5, creak: 0.4, chime: 0.5, win: 0.7, lose: 0.55, draw: 0.5,
+  tap: 0.3, page: 0.35, step: 0.6, turn: 0.35, bubble: 0.4, knock: 0.7, close: 0.5, start: 0.5, creak: 0.4, chime: 0.35, win: 0.7, lose: 0.55, draw: 0.5,
   'wind-up': 0.35, 'caught-good': 0.6, 'caught-bad': 0.55,
 };
 /** 배경 음악은 한 곡이 끝나면 한참 쉬었다가 다음 곡을 튼다. 제한 시간 없는 게임이라 같은 곡이 계속 돌면 지치기 때문이다. */
-const TUNES = [rose, lullaby, prince];
+const TUNES = [rose, lullaby, stille, prince];
 const MUSIC = { tune: 0.2, firstMs: 1_500, restMs: 22_000 };
 
 export type Scene = 'outside' | 'inside';

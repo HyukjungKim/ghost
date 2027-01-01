@@ -88,7 +88,7 @@ const speakerButton = () => `<button type="button" class="quiet speaker" data-so
 function soundSheet(): void {
   const toggle = (key: keyof Settings, label: string) => `<button type="button" role="switch" aria-checked="${settings[key]}" data-toggle="${key}"><span>${label}</span><i></i></button>`;
   openSheet(`<h2>소리</h2><div class="toggles">${toggle('music', '배경 음악과 저택 소리')}${toggle('effects', '효과음')}</div>
-  <p class="soft">소리는 모두 위키미디어 공용의 저작권 없는 녹음이에요. 오르골 자장가 두 곡, 옛 폴리폰 오르골, 괘종시계, 낡은 문, 벽난로, 요정 웃음, 시골 밤 소리를 다듬어 썼어요. 녹음: stephan, Wikipit, gregoryweir, leonmire, natalie, ezwa, planish, hc</p>
+  <p class="soft">소리는 모두 위키미디어 공용의 저작권 없는 녹음이에요. 오르골 자장가 두 곡, 옛 폴리폰 오르골 두 곡, 풍경, 괘종시계, 낡은 문, 벽난로, 요정 웃음, 시골 밤 소리를 다듬어 썼어요. 녹음: stephan, Wikipit, gregoryweir, leonmire, natalie, ezwa, planish, hc</p>
   <button type="button" class="primary" data-close>닫기</button>`);
 }
 
